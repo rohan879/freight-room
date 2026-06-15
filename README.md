@@ -19,9 +19,13 @@ FreightRoom is a multi-agent system designed to detect and resolve maritime supp
 ## Development Setup
 
 ### Prerequisites
-- [Nix](https://nixos.org/download.html)
-- [devenv](https://devenv.sh/getting-started/)
-- [direnv](https://direnv.net/)
+- **Python 3.12+** (Recommended: [uv](https://docs.astral.sh/uv/))
+- **Node.js 22+**
+
+### Getting Started
+1. `git clone https://github.com/rohan879/freight-room.git`
+2. `cp infra/.env.example .env`
+3. Fill in the `.env` with real credentials.
 
 ### Local Development
 
