@@ -1,0 +1,16 @@
+[project]
+name = "freightroom"
+version = "0.1.0"
+description = "FreightRoom Monorepo"
+requires-python = ">=3.12"
+dependencies = [
+    "asyncpg>=0.29.0",
+    "redis>=5.0.0",
+    "python-dotenv>=1.0.0",
+]
+
+[tool.uv]
+managed = true
+
+[tool.uv.workspace]
+members = ["backend", "agents/*"]
