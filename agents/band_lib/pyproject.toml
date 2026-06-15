@@ -1,0 +1,6 @@
+[project]
+name = "band-lib"
+version = "0.1.0"
+description = "Dhruv's Band wrapper"
+requires-python = ">=3.12"
+dependencies = []
