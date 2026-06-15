@@ -23,12 +23,26 @@ FreightRoom is a multi-agent system designed to detect and resolve maritime supp
 - [devenv](https://devenv.sh/getting-started/)
 - [direnv](https://direnv.net/)
 
-### Getting Started
-1. `git clone https://github.com/org/freightroom.git`
-2. `cd freightroom`
-3. `direnv allow`
-4. `cp infra/.env.example .env`
-5. Fill in the `.env` with real credentials.
+### Local Development
+
+#### 1. Backend
+```bash
+cd backend
+uv run uvicorn app.main:app --reload
+```
+*Accessible at http://localhost:8000. Docs at /docs.*
+
+#### 2. Frontend
+```bash
+cd frontend
+npm run dev
+```
+*Accessible at http://localhost:3000.*
+
+#### 3. Sanity Check
+```bash
+uv run python infra/sanity_check.py
+```
 
 ## Conventions
 - **Branching:** Use `feature/description` or `fix/description`.

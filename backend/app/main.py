@@ -24,10 +24,26 @@ async def health():
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
+    redis = get_redis_client()
+    pubsub = redis.pubsub()
+    await pubsub.subscribe("room_events")
+    
     try:
+        # Task to listen for Redis messages and push to WS
+        async def redis_listener():
+            async for message in pubsub.listen():
+                if message["type"] == "message":
+                    await websocket.send_text(message["data"])
+        
+        listener_task = asyncio.create_task(redis_listener())
+        
         while True:
-            # Stub: in the future, this will stream from Redis pub/sub
+            # Keep connection alive and allow client to send pings/msgs
             data = await websocket.receive_text()
-            await websocket.send_text(f"Message received: {data}")
+            # Example: publish client message back to the room
+            await redis.publish("room_events", f"Client says: {data}")
+            
     except WebSocketDisconnect:
+        listener_task.cancel()
+        await pubsub.unsubscribe("room_events")
         print("WebSocket client disconnected")
