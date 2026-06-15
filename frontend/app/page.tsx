@@ -11,7 +11,7 @@ export default function Dashboard() {
     const ws = new WebSocket(process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000/ws");
 
     ws.onopen = () => {
-      setStatus("Connected to FreightRoom Backend");
+      setStatus("Connected to Freight-Room Backend");
       ws.send("Hello from Frontend!");
     };
 
@@ -32,7 +32,7 @@ export default function Dashboard() {
         <div>
           <h1 className="text-4xl font-bold tracking-tight text-white flex items-center gap-3">
             <Ship className="h-10 w-10 text-blue-400" />
-            FreightRoom
+            Freight-Room
           </h1>
           <p className="text-slate-400 mt-2">Disruption War Room · Live Dashboard</p>
         </div>

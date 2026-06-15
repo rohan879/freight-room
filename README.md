@@ -1,7 +1,7 @@
-# FreightRoom — Cross-Company Supply-Chain Disruption War Room
+# Freight-Room — Cross-Company Supply-Chain Disruption War Room
 
 ## Overview
-FreightRoom is a multi-agent system designed to detect and resolve maritime supply chain disruptions using live AIS data and automated negotiation through the Band coordination platform.
+Freight-Room is a multi-agent system designed to detect and resolve maritime supply chain disruptions using live AIS data and automated negotiation through the Band coordination platform.
 
 ## Architecture
 - **Backend:** FastAPI
@@ -55,8 +55,8 @@ uv run python infra/sanity_check.py
 - **Formatting:** `ruff` for Python, `prettier` for JS/TS.
 
 ## Deployment
-- **Backend (Railway):** [https://freightroom-backend.up.railway.app](https://freightroom-backend.up.railway.app)
-- **Frontend (Vercel):** [https://freightroom.vercel.app](https://freightroom.vercel.app)
+- **Backend (Railway):** [https://freight-room-backend.up.railway.app](https://freight-room-backend.up.railway.app)
+- **Frontend (Vercel):** [https://freight-room.vercel.app](https://freight-room.vercel.app)
 
 ### Deploying to Railway (Backend)
 1. Link your repo to Railway.

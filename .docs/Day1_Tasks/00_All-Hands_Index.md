@@ -1,5 +1,5 @@
 # Day 1 — All-Hands Index & Coordination Contract
-**FreightRoom · Band of Agents Hackathon**
+**Freight-Room · Band of Agents Hackathon**
 **Day 1 = Monday, June 15, 2026** (Build days June 15–18; submit Fri June 19 ~11 AM ET)
 **Theme: Foundation & De-risk — prove the risky assumptions, lay the rails everyone builds on.**
 

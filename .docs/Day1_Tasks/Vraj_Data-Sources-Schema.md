@@ -1,7 +1,7 @@
 # Day 1 — Vraj · Data Sources & Schema
-**FreightRoom · Monday, June 15, 2026**
+**Freight-Room · Monday, June 15, 2026**
 
-> You own the database schema (the contract everyone codes against) and you procure the **real public bill-of-lading data** that lets FreightRoom name actual importers affected by a delayed ship — the detail that makes judges lean in, and the one we must keep strictly real (SRS constraint C1). You also stub the affected-party resolver for Day 2.
+> You own the database schema (the contract everyone codes against) and you procure the **real public bill-of-lading data** that lets Freight-Room name actual importers affected by a delayed ship — the detail that makes judges lean in, and the one we must keep strictly real (SRS constraint C1). You also stub the affected-party resolver for Day 2.
 
 ## Objective
 1. Design + migrate the Postgres schema; publish a shared `models.py`.

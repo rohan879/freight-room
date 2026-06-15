@@ -1,5 +1,5 @@
 # Day 1 — Chaitanya · Partner Tech & Models
-**FreightRoom · Monday, June 15, 2026**
+**Freight-Room · Monday, June 15, 2026**
 
 > Two partner prizes ($1,000 cash + $1,000 credits for AI/ML API; inference credits for Featherless) are won by **meaningful** integration, not bolted-on calls. You make both load-bearing on Day 1: AI/ML API becomes our **per-agent-role model router**, and a Featherless open-source model becomes a real **specialist agent** (event-severity classifier). You also publish the "model map" that gives the team its partner-prize narrative.
 

@@ -5,7 +5,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "FreightRoom | Supply Chain Disruption War Room",
+  title: "Freight-Room | Supply Chain Disruption War Room"
+,
   description: "Multi-agent coordination for maritime logistics",
 };
 

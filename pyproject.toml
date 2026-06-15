@@ -1,7 +1,7 @@
 [project]
-name = "freightroom"
+name = "freight-room"
 version = "0.1.0"
-description = "FreightRoom Monorepo"
+description = "Freight-Room Monorepo"
 requires-python = ">=3.12"
 dependencies = [
     "asyncpg>=0.29.0",

@@ -1,4 +1,4 @@
-# Contributing to FreightRoom
+# Contributing to Freight-Room
 
 To keep our development smooth and our history readable during the hackathon, please follow these guidelines.
 

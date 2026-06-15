@@ -4,7 +4,7 @@ from database import engine
 from redis_client import get_redis_client
 import asyncio
 
-app = FastAPI(title="FreightRoom Backend")
+app = FastAPI(title="Freight-Room Backend")
 
 @app.on_event("startup")
 async def startup():
@@ -19,7 +19,7 @@ async def startup():
 
 @app.get("/health")
 async def health():
-    return {"status": "healthy", "service": "freightroom-backend"}
+    return {"status": "healthy", "service": "freight-room-backend"}
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):

@@ -1,9 +1,9 @@
 # Software Requirements Specification (SRS)
-## FreightRoom — Cross-Company Supply-Chain Disruption War Room
+## Freight-Room — Cross-Company Supply-Chain Disruption War Room
 
 | | |
 |---|---|
-| **Project** | FreightRoom |
+| **Project** | Freight-Room |
 | **Event** | Band of Agents Hackathon (lablab.ai), June 12–19, 2026 |
 | **Track** | Track 1 — Internal Enterprise Workflows (cross-company variant) |
 | **Version** | 1.0 |
@@ -32,10 +32,10 @@
 ## 1. Introduction
 
 ### 1.1 Purpose
-This SRS specifies the requirements for **FreightRoom**, a multi-agent system in which specialized AI agents — owned by different parties in a maritime supply chain and built on different agentic frameworks — **discover each other, convene, negotiate, and agree on a disruption-recovery plan through the Band coordination platform**, under human approval and with a regulator-grade audit trail. It is the authoritative reference for the development team during the 7-day build and for judges evaluating the submission.
+This SRS specifies the requirements for **Freight-Room**, a multi-agent system in which specialized AI agents — owned by different parties in a maritime supply chain and built on different agentic frameworks — **discover each other, convene, negotiate, and agree on a disruption-recovery plan through the Band coordination platform**, under human approval and with a regulator-grade audit trail. It is the authoritative reference for the development team during the 7-day build and for judges evaluating the submission.
 
 ### 1.2 Scope
-When a shipping disruption occurs (a vessel anchors/waits outside a congested port, or its ETA slips past a threshold), FreightRoom:
+When a shipping disruption occurs (a vessel anchors/waits outside a congested port, or its ETA slips past a threshold), Freight-Room:
 1. **Detects** the event from a **live AIS vessel-position feed**.
 2. **Identifies** which cargo and which real importers are affected, using **public U.S. customs bill-of-lading records**.
 3. **Opens a Band "war room"** scoped to that incident and **recruits at runtime** only the agents relevant to the affected parties (logistics, procurement, finance, customer-impact, and the counterpart carrier agent).
@@ -52,7 +52,7 @@ When a shipping disruption occurs (a vessel anchors/waits outside a congested po
 | Term | Meaning |
 |---|---|
 | **Band** | The agent-collaboration platform (vendor: Thenvoi) used as the coordination layer. `thenvoi_*` tool names reflect the legacy product name. |
-| **Room / Chatroom** | A Band collaboration space; in FreightRoom, one room = one disruption incident. |
+| **Room / Chatroom** | A Band collaboration space; in Freight-Room, one room = one disruption incident. |
 | **Recruitment** | Adding a participant agent to a room at runtime via Band (`thenvoi_add_participant`). |
 | **Discovery** | Listing/locating available peer agents via Band (`thenvoi_lookup_peers` / `GET /agent/peers`). |
 | **AIS** | Automatic Identification System — vessels broadcast position/identity; received via aisstream.io. |
@@ -87,7 +87,7 @@ When a shipping disruption occurs (a vessel anchors/waits outside a congested po
 ## 2. Overall Description
 
 ### 2.1 Product Perspective
-FreightRoom is a new, self-contained system composed of (a) a **data ingestion & detection layer**, (b) a **fleet of framework-heterogeneous agents**, (c) the **Band platform as the collaboration/coordination layer** (not built by us — integrated), and (d) a **web war-room dashboard** for the human operator. Band is **load-bearing**: all inter-agent context exchange, task handoff, recruitment, and the audit trail flow **through Band**, satisfying the hackathon's "meaningful Band usage" requirement. FreightRoom does not replace carrier or ERP systems; it sits beside them as a coordination overlay.
+Freight-Room is a new, self-contained system composed of (a) a **data ingestion & detection layer**, (b) a **fleet of framework-heterogeneous agents**, (c) the **Band platform as the collaboration/coordination layer** (not built by us — integrated), and (d) a **web war-room dashboard** for the human operator. Band is **load-bearing**: all inter-agent context exchange, task handoff, recruitment, and the audit trail flow **through Band**, satisfying the hackathon's "meaningful Band usage" requirement. Freight-Room does not replace carrier or ERP systems; it sits beside them as a coordination overlay.
 
 ### 2.2 Product Functions (summary)
 - F1 — Continuous live AIS monitoring and disruption detection.
@@ -141,7 +141,7 @@ FreightRoom is a new, self-contained system composed of (a) a **data ingestion &
 ### 3.1 Architectural Overview
 ```
                           ┌─────────────────────────────────────────────┐
-   LIVE / REAL DATA       │                FREIGHTROOM                   │
+   LIVE / REAL DATA       │                FREIGHT-ROOM                   │
  ┌──────────────────┐     │                                             │
  │ aisstream.io     │────▶│  ┌────────────────────┐                     │
  │ (AIS WebSocket)  │     │  │ Ingestion &        │   detect event      │
@@ -414,7 +414,7 @@ Compliance reviewer opens the dossier and traces every option, cost, vote, disse
 
 ## 9. Acceptance Criteria & Judging Traceability
 
-| Judging criterion | How FreightRoom satisfies it | Key FRs |
+| Judging criterion | How Freight-Room satisfies it | Key FRs |
 |---|---|---|
 | **Application of Technology (Band)** | Per-incident rooms; runtime discovery + recruitment; @mention handoffs; shared structured context; task state; Band history as system of record. | FR-14–18, FR-30, FR-32 |
 | **Presentation** | Live map + room feed + options/cost + task-state board + provenance make roles, handoffs, and value legible without narration; named agent cast. | UI-1–7, NFR-11 |
@@ -443,7 +443,7 @@ Compliance reviewer opens the dossier and traces every option, cost, vote, disse
 ## 11. Appendices
 
 ### 11.1 Build Schedule (reference)
-Day-by-day plan with per-person assignments is maintained in the project plan file (`research-give-me-cuddly-pearl.md`, "7-day plan — A1 FreightRoom 2.0"). Day 1 = Band onboarding + recruitment spike; lock-in by end of Day 2.
+Day-by-day plan with per-person assignments is maintained in the project plan file (`research-give-me-cuddly-pearl.md`, "7-day plan — A1 Freight-Room 2.0"). Day 1 = Band onboarding + recruitment spike; lock-in by end of Day 2.
 
 ### 11.2 Technology Stack
 Python 3.11/FastAPI/asyncio · PostgreSQL · Redis · Band SDK (LangGraph, CrewAI adapters) + OpenAI SDK · AI/ML API · Featherless · Next.js/React/TypeScript · MapLibre GL · Docker Compose.
@@ -455,4 +455,4 @@ Python 3.11/FastAPI/asyncio · PostgreSQL · Redis · Band SDK (LangGraph, CrewA
 4. Whether Dissent + resilience moments make the MVP cut or are stretch demos.
 
 ### 11.4 Provenance Statement
-FreightRoom uses **no fabricated data**. All vessels, disruptions, importers, cargo, tariffs, and costs originate from live or real-historical public sources; model-generated text is labeled as such; inferred associations are explicitly flagged. (Constraint C1.)
+Freight-Room uses **no fabricated data**. All vessels, disruptions, importers, cargo, tariffs, and costs originate from live or real-historical public sources; model-generated text is labeled as such; inferred associations are explicitly flagged. (Constraint C1.)

@@ -1,5 +1,5 @@
 # Day 1 — Rohan · Infra & Repo Lead
-**FreightRoom · Monday, June 15, 2026**
+**Freight-Room · Monday, June 15, 2026**
 
 > *(Reassigned from Varun — your Railway/Cloudflare background from VibeCheck makes this a clean fit.)*
 > You build the rails the other five merge into. **No Docker** — we use hosted serverless infra so all 6 of you share the same dev database from minute one. By end of day anyone can `git clone`, fill `.env`, and run the FastAPI backend + Next.js frontend locally against **Neon (Postgres)** + **Upstash (Redis)**, with a hello-world deployed so Day 4 isn't our first contact with the deploy target. You also own secrets hygiene and repo conventions.
@@ -17,7 +17,7 @@
 ## Tasks
 
 ### 1. Repo + license + hygiene
-- Create **public** repo `freightroom` (submission requires public repo + **MIT** license — hackathon rule). Add `README.md` stub (problem → architecture → run instructions placeholder).
+- Create **public** repo `freight-room` (submission requires public repo + **MIT** license — hackathon rule). Add `README.md` stub (problem → architecture → run instructions placeholder).
 - `.gitignore`: `.env`, `agent_config.yaml`, `/data/*`, `__pycache__`, `node_modules`, build artifacts.
 - Add conventions to README: branch-per-feature, PRs, small commits.
 
@@ -32,7 +32,7 @@
 ```
 
 ### 3. Hosted Postgres + Redis (Neon + Upstash — no Docker)
-- **Neon:** create project `freightroom`, copy the pooled connection string. This is the **shared dev DB** — everyone points their local `.env` at it (no local Postgres install). Vraj runs migrations against it.
+- **Neon:** create project `freight-room`, copy the pooled connection string. This is the **shared dev DB** — everyone points their local `.env` at it (no local Postgres install). Vraj runs migrations against it.
 - **Upstash:** create a Redis database, copy the `rediss://` URL + token. Used for the `room_events` pub/sub (backend → dashboard) and ephemeral room state. (We're keeping Redis — Upstash is the serverless, no-Docker way to get it.)
 - Drop both connection strings into the secret store + `.env.example` (placeholders).
 - Sanity: a 5-line script that connects to Neon (`SELECT 1`) and Upstash (`PING`) and exits 0.
@@ -73,7 +73,7 @@ AIMLAPI_KEY=
 FEATHERLESS_KEY=
 OPENAI_API_KEY=
 # Infra (hosted — no Docker)
-DATABASE_URL=postgresql+asyncpg://<user>:<pwd>@<neon-host>/freightroom
+DATABASE_URL=postgresql+asyncpg://<user>:<pwd>@<neon-host>/freight-room
 REDIS_URL=rediss://default:<pwd>@<upstash-host>:6379
 ```
 

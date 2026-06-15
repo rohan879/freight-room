@@ -1,5 +1,5 @@
 # Day 1 — Manush · AIS Ingestion Lead
-**FreightRoom · Monday, June 15, 2026**
+**Freight-Room · Monday, June 15, 2026**
 
 > This is your wheelhouse (LogiTrack AI). By end of day, **real vessel positions from aisstream.io are streaming into Postgres** for 2–3 ports, the connection auto-reconnects, and we're recording a raw capture so we always have a real-data replay for the demo. No synthetic vessels — ever (SRS constraint C1).
 

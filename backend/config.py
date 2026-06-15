@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: Optional[str] = None
 
     # Infra
-    DATABASE_URL: str = "postgresql+asyncpg://postgres@localhost/freightroom"
+    DATABASE_URL: str = "postgresql+asyncpg://postgres@localhost/freight-room"
     REDIS_URL: str = "redis://localhost:6379"
 
     @field_validator("DATABASE_URL", mode="before")

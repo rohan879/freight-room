@@ -1,5 +1,5 @@
 # Day 1 — Varun · Band Spike Pair / Second-Framework Agent
-**FreightRoom · Monday, June 15, 2026**
+**Freight-Room · Monday, June 15, 2026**
 
 > *(Reassigned from Rohan — your OpenAI-agent integration work on HexMaze + the OpenClaw agent skill makes you a strong second-agent builder.)*
 > You make the spike "cross-framework" (a hard hackathon requirement) by bringing up the **second agent on a different framework**, and you turn Band's thin docs into the team's **empirical API reference** by probing the REST endpoints directly. You are Dhruv's pair on the critical path. (You pick up the dashboard on Day 3 — today you're on the spike.)

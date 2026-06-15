@@ -1,5 +1,5 @@
 # Day 1 — Dhruv · Band Integration Lead (CRITICAL PATH)
-**FreightRoom · Monday, June 15, 2026**
+**Freight-Room · Monday, June 15, 2026**
 
 > You own the single most important Day-1 outcome: **does Band let one agent recruit another into a live room at runtime?** The whole architecture (Sentinel opens a room and pulls in the right agents) rests on this. By end of day the team needs a clear GO (recruitment works) or a proven FALLBACK (consent-based join). You also seed the shared Band wrapper everyone's agents will use.
 
