@@ -9,6 +9,7 @@
 .devenv/
 devenv.nix
 devenv.yaml
+devenv.lock
 devenv.local.nix
 devenv.yaml.local
 .envrc
