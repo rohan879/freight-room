@@ -13,4 +13,4 @@ dependencies = [
 managed = true
 
 [tool.uv.workspace]
-members = ["backend", "agents/*"]
+members = ["agents/*"]
