@@ -1,7 +1,7 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from .config import settings
-from .database import engine
-from .redis_client import get_redis_client
+from config import settings
+from database import engine
+from redis_client import get_redis_client
 import asyncio
 
 app = FastAPI(title="FreightRoom Backend")

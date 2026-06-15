@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Mapped, mapped_column
-from .database import Base
+from database import Base
 import datetime
 
 # This is where Vraj will define the core models.
