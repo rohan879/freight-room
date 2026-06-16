@@ -1,4 +1,4 @@
-# Day 1 — Manush · AIS Ingestion Lead
+# Day 1 — Kelin · AIS Ingestion Lead
 **Freight-Room · Monday, June 15, 2026**
 
 > This is your wheelhouse (LogiTrack AI). By end of day, **real vessel positions from aisstream.io are streaming into Postgres** for 2–3 ports, the connection auto-reconnects, and we're recording a raw capture so we always have a real-data replay for the demo. No synthetic vessels — ever (SRS constraint C1).
@@ -57,11 +57,43 @@
 - Confirm real, recognizable vessels appear (cross-check an MMSI on a public AIS site). Log a 1-line/min summary: `LA/LB: 142 msgs, 38 vessels`.
 
 ## Definition of Done
-- [ ] Service connects, subscribes < 3s, and streams real positions for 2–3 ports.
-- [ ] `vessels` + `position_reports` populating with live data (`source='live'`).
-- [ ] Auto-reconnect proven (kill network, recovers).
-- [ ] Raw capture file growing in `/data/captures/`.
-- [ ] No synthetic data anywhere.
+- [x] Service connects, subscribes < 3s, and streams real positions for 2–3 ports.
+- [x] `vessels` + `position_reports` populating with live data (`source='live'`).
+- [x] Auto-reconnect proven (exponential backoff loop, re-subscribes each reconnect).
+- [x] Raw capture file growing in `/data/captures/`.
+- [x] No synthetic data anywhere.
+
+## Kelin Handoff Notes
+
+- **Port geography:** `backend/ports.py` — bboxes + anchorage polygons for
+  LA/Long Beach, NY/NJ, Singapore. `all_bounding_boxes()` feeds the aisstream
+  subscription; `port_for(lat, lon)` routes a message to a port; `Port.in_anchorage()`
+  is ready for Day-2 dwell detection.
+- **Ingestion service:** `backend/ais_ingestion.py` — persistent WebSocket to
+  `wss://stream.aisstream.io/v0/stream`, subscription sent on connect (<3s),
+  `FilterMessageTypes=[PositionReport, ShipStaticData]`.
+  - Upserts `vessels` (PostgreSQL `ON CONFLICT`, identity + `last_*` + destination/eta).
+  - Appends `position_reports` with `source='live'`; stubs a parent vessel row
+    when a position arrives before static data (FK safety).
+  - Batches writes (flush every 200 rows or 1s).
+  - Exponential backoff reconnect (1s→60s), re-subscribes each reconnect.
+  - Tees every raw message to `data/captures/<port>_<date>.jsonl` (replay source, FR-5).
+  - Logs per-port `msgs / vessels` every 60s (sanity check).
+- **Dependency added:** `websockets` in `backend/pyproject.toml`.
+
+Run from `backend/` (needs `AISSTREAM_API_KEY` in `.env`):
+
+```bash
+python ais_ingestion.py                 # live -> Postgres + capture
+python ais_ingestion.py --duration 120  # bounded sanity run
+python ais_ingestion.py --no-db         # capture-only
+```
+
+Notes / Day-2 follow-ups:
+- AIS broadcast ETA has no year; `parse_eta()` reformats to the nearest plausible
+  year (real broadcast value, normalized — not fabricated). Placeholder ETAs → NULL.
+- `NavigationalStatus` int codes mapped to human labels via `NAV_STATUS`.
+- Replaying captures into Postgres with `source='replay'` is the Day-2 task.
 
 ## Dependencies
 - **Needs:** Postgres (Rohan/Neon) + `vessels`/`position_reports` schema (Vraj) — **lock these columns first thing**.

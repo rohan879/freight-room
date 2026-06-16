@@ -87,7 +87,7 @@ REDIS_URL=rediss://default:<pwd>@<upstash-host>:6379
 
 ## Dependencies
 - **Needs:** schema location agreed with **Vraj** (where `models.py` lives); knows which keys each teammate will produce.
-- **Provides:** repo + hosted DB/Redis + deploy + secrets to **everyone** — you are the unblocker for Manush (DB), Vraj (migrations), Dhruv (wrapper home), Chaitanya (backend utils), Varun (frontend skeleton he extends Day 3).
+- **Provides:** repo + hosted DB/Redis + deploy + secrets to **everyone** — you are the unblocker for Kelin (DB), Vraj (migrations), Dhruv (wrapper home), Chaitanya (backend utils), Varun (frontend skeleton he extends Day 3).
 
 ## Gate contribution
 Owns gate item 3 (clone + local run against hosted Neon/Upstash works; hello-world deployed).

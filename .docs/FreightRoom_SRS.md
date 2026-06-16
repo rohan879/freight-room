@@ -9,7 +9,7 @@
 | **Version** | 1.0 |
 | **Date** | June 14, 2026 |
 | **Status** | Approved for build |
-| **Team** | Varun, Vraj, Manush, Rohan, Dhruv, Chaitanya (6) |
+| **Team** | Varun, Vraj, Kelin, Rohan, Dhruv, Chaitanya (6) |
 | **Hard constraint** | **No fake or seeded data.** Every input is live or real-historical from a verifiable public/real source. See §2.5. |
 
 ---
@@ -178,8 +178,8 @@ Freight-Room is a new, self-contained system composed of (a) a **data ingestion 
 ### 3.2 Component Descriptions
 | Component | Owner | Responsibility |
 |---|---|---|
-| **AIS Ingestion Service** | Manush | Maintain aisstream.io WebSocket; filter by bbox/MMSI; persist position reports + voyage data; expose a normalized vessel stream. |
-| **Disruption Detector** | Manush | Apply anchorage-dwell and ETA-slippage rules to the stream; emit a typed `DisruptionEvent`. |
+| **AIS Ingestion Service** | Kelin | Maintain aisstream.io WebSocket; filter by bbox/MMSI; persist position reports + voyage data; expose a normalized vessel stream. |
+| **Disruption Detector** | Kelin | Apply anchorage-dwell and ETA-slippage rules to the stream; emit a typed `DisruptionEvent`. |
 | **Affected-Party Resolver** | Vraj | Map a disrupted vessel/voyage to real importers via public BoL records (+ disclosed historical-lane inference). |
 | **Tariff / Cost Engine** | Rohan/Vraj | Compute live D&D exposure from published carrier tariffs; back the carrier-vs-shipper dispute with real numbers. |
 | **Sentinel Agent** | Dhruv | On `DisruptionEvent`, create a Band room and recruit the relevant agents; seed shared context. |
@@ -189,7 +189,7 @@ Freight-Room is a new, self-contained system composed of (a) a **data ingestion 
 | **Featherless Classifier** | Chaitanya | Open-source model that scores event severity / extracts entities (specialist agent). |
 | **Band Integration Library** | Dhruv | Shared SDK wrapper: connect, create room, recruit, send/receive, read context, export history. |
 | **War-Room Dashboard** | Varun + Vraj | Live map, embedded room feed, options/cost tables, task-state board, approval controls, PDF export. |
-| **Backend API / State** | Varun/Manush | FastAPI services, Postgres, Redis pub/sub to dashboard. |
+| **Backend API / State** | Varun/Kelin | FastAPI services, Postgres, Redis pub/sub to dashboard. |
 
 ### 3.3 Agent Cast Specification
 At least 3 frameworks; all communicate **only through Band**. Models routed via AI/ML API per role (partner hook); the event classifier runs on Featherless (partner hook).
