@@ -9,12 +9,12 @@
 3. Stub `resolve_affected_parties()` for Day-2 wiring.
 
 ## Prerequisites
-- Rohan's hosted Postgres (Neon) reachable. **Manush is blocked on your `vessels`/`position_reports` columns — deliver those FIRST (by ~11 AM).**
+- Rohan's hosted Postgres (Neon) reachable. **Kelin is blocked on your `vessels`/`position_reports` columns — deliver those FIRST (by ~11 AM).**
 - Alembic (migrations), SQLAlchemy.
 
 ## Tasks
 
-### 1. Lock the core tables (unblock Manush immediately)
+### 1. Lock the core tables (unblock Kelin immediately)
 Publish `vessels` + `position_reports` first (columns in `00_All-Hands_Index.md` Contract B), then the rest of SRS §6.1:
 - `disruption_events`, `affected_parties(event_id, importer_name, cargo_desc, bol_ref, inferred BOOL, basis)`, `tariff_rates`, `incidents`(maps to band_room_id), `participants`, `options`, `votes`, `dissent`, `decisions`, `dossiers`.
 - Put **provenance** columns where data enters: `source`, `inferred`, `basis`, `source_url`, `captured_at`.
@@ -45,7 +45,7 @@ def resolve_affected_parties(vessel, voyage=None) -> list[AffectedParty]:
 - Note/skip importers who filed **manifest confidentiality** where detectable (SRS FR-9), and make the resolver degrade gracefully when a voyage has no BoL coverage.
 
 ## Definition of Done
-- [x] `vessels` + `position_reports` columns delivered to Manush early AM.
+- [x] `vessels` + `position_reports` columns delivered to Kelin early AM.
 - [x] Full schema authored in `backend/models.py`; first Alembic migration added.
 - [x] Full schema migrated to Neon Postgres.
 - [x] Real public BoL smoke sample loaded into `bol_records` from Port Examiner example page; no fabricated sample was committed.
@@ -84,4 +84,4 @@ Rohan/team can provide the Data Liberation Project dataset link.
 - **Provides:** schema/`models.py` to **everyone**; the BoL index + resolver to Day-2 detection/Sentinel.
 
 ## Gate contribution
-Owns gate item 5 (schema migrated + `models.py` shared + BoL sample loaded); unblocks Manush on gate item 4.
+Owns gate item 5 (schema migrated + `models.py` shared + BoL sample loaded); unblocks Kelin on gate item 4.

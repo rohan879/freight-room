@@ -25,6 +25,30 @@ If using the repo's preferred runner:
 uv run alembic upgrade head
 ```
 
+## Live AIS Ingestion
+
+`ais_ingestion.py` maintains a persistent, bbox-filtered WebSocket to
+aisstream.io and persists real vessel data to Postgres: `vessels` is upserted
+(identity + `last_*` fields), `position_reports` is appended with `source='live'`.
+It auto-reconnects with exponential backoff and tees every raw inbound message to
+`/data/captures/<port>_<date>.jsonl` so we always have a real window to replay
+during judging (SRS FR-1/2/5; no synthetic data, C1).
+
+Monitored ports + bounding boxes / anchorage polygons live in `ports.py`
+(LA/Long Beach, NY/NJ, Singapore).
+
+Set `AISSTREAM_API_KEY` in `.env`, then run from this directory:
+
+```bash
+python ais_ingestion.py                 # live -> Postgres + raw capture
+python ais_ingestion.py --duration 120  # bounded run (sanity check)
+python ais_ingestion.py --no-db         # capture-only (no DB writes)
+python ais_ingestion.py --no-capture    # DB-only (no capture file)
+```
+
+It logs a per-port `msgs / vessels` summary every 60s. Replaying captured
+windows back into Postgres with `source='replay'` is a Day-2 task.
+
 ## Public BoL Loading
 
 Place a real public CBP bill-of-lading CSV in `/data` and run:

@@ -47,7 +47,7 @@ def client_for(role):
 - Function `classify_event(event) -> {severity: 0-1, entities: {...}}`:
   - Input: a normalized disruption (vessel, port, dwell minutes / ETA-slip hours, vessel type).
   - Output: a severity score + extracted entities, on a **Featherless open-source model** — this is our "specialized open-source model as one agent" story (mirrors the PlutusAudit-on-Featherless winner pattern).
-- Keep it a clean, importable function; Day 2 Manush wires it into the detection pipeline to populate `DisruptionEvent.severity`.
+- Keep it a clean, importable function; Day 2 Kelin wires it into the detection pipeline to populate `DisruptionEvent.severity`.
 
 ### 5. Publish the model map (partner-prize narrative)
 - Short `.docs/Model_Map.md`: each agent role → model + provider (AI/ML API vs Featherless) + 1-line rationale (why that model for that role). This doubles as the slide that wins "Best Use of AI/ML API" and "Best Use of Featherless."
@@ -63,7 +63,7 @@ def client_for(role):
 
 ## Dependencies
 - **Needs:** keys (your own claims); repo location (Rohan).
-- **Provides:** `model_router` + keys → unblocks Dhruv/Varun's agents; `classify_event()` → Manush's Day-2 detection; the partner-prize narrative.
+- **Provides:** `model_router` + keys → unblocks Dhruv/Varun's agents; `classify_event()` → Kelin's Day-2 detection; the partner-prize narrative.
 
 ## Gate contribution
 Owns gate item 6 (both partner APIs validated; router + classifier working).

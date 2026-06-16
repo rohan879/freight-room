@@ -11,7 +11,7 @@
 | **Dhruv** | Band Integration Lead (critical path) | Band spike A (LangGraph agent + wrapper), recruitment go/no-go | `Dhruv_Band-Integration-Lead.md` |
 | **Varun** | Band Spike Pair | Second-framework agent, empirical Band API findings | `Varun_Band-Spike-Pair.md` |
 | **Rohan** | Infra & Repo Lead | Monorepo, hosted Postgres+Redis (Neon/Upstash), CI, deploy, secrets | `Rohan_Infra-Repo-Lead.md` |
-| **Manush** | AIS Ingestion Lead | Live aisstream feed → DB, reconnect, replay recorder | `Manush_AIS-Ingestion-Lead.md` |
+| **Kelin** | AIS Ingestion Lead | Live aisstream feed → DB, reconnect, replay recorder | `Kelin_AIS-Ingestion-Lead.md` |
 | **Vraj** | Data Sources & Schema | DB schema/migrations, public BoL dataset, resolver stub | `Vraj_Data-Sources-Schema.md` |
 | **Chaitanya** | Partner Tech & Models | AI/ML API routing, Featherless classifier, model map | `Chaitanya_Partner-Tech-Models.md` |
 
@@ -31,7 +31,7 @@
 - Band env (from SDK docs): `THENVOI_REST_URL=https://app.band.ai/`, `THENVOI_WS_URL=wss://app.band.ai/api/v1/socket/websocket`.
 
 ## Coordination Contract B — Database schema (agree by 11 AM)
-**Vraj owns the schema; Manush + ingestion depend on it — lock `vessels` + `position_reports` columns FIRST so Manush isn't blocked.**
+**Vraj owns the schema; Kelin + ingestion depend on it — lock `vessels` + `position_reports` columns FIRST so Kelin isn't blocked.**
 Minimum Day-1 tables (full set in SRS §6.1):
 - `vessels(mmsi PK, name, type, imo, dim_a..d, last_lat, last_lon, last_sog, last_nav_status, destination, eta, updated_at)`
 - `position_reports(id PK, mmsi FK, lat, lon, sog, cog, nav_status, ts, source)`  ← `source` = `'live'|'replay'`
@@ -52,7 +52,7 @@ Shared `models.py` (SQLAlchemy) is the single source of truth — Vraj publishes
 - [ ] **Band recruitment answer LOCKED** — runtime `thenvoi_add_participant` works, OR consent-join fallback chosen and proven. (Dhruv+Varun)
 - [ ] **≥2 agents on ≥2 frameworks exchange messages in a Band room.** (Dhruv+Varun)
 - [ ] **Repo cloneable + local run** (backend+frontend) against hosted Neon (Postgres) + Upstash (Redis); hello-world deployed. (Rohan)
-- [ ] **Live AIS positions landing in Postgres** for 2–3 ports, auto-reconnecting. (Manush)
+- [ ] **Live AIS positions landing in Postgres** for 2–3 ports, auto-reconnecting. (Kelin)
 - [ ] **Schema migrated + `models.py` shared + BoL sample loaded.** (Vraj)
 - [ ] **Both partner APIs validated; `model_router` + Featherless classifier prototype working.** (Chaitanya)
 
