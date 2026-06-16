@@ -1,6 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import field_validator
 from typing import Optional
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 class Settings(BaseSettings):
     # ... (rest of settings)
@@ -21,6 +22,7 @@ class Settings(BaseSettings):
     # Infra
     DATABASE_URL: str = "postgresql+asyncpg://postgres@localhost/freight-room"
     REDIS_URL: str = "redis://localhost:6379"
+    SQL_ECHO: bool = False
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
@@ -29,8 +31,20 @@ class Settings(BaseSettings):
             v = v.replace("postgres://", "postgresql+asyncpg://", 1)
         elif v.startswith("postgresql://") and "+asyncpg" not in v:
             v = v.replace("postgresql://", "postgresql+asyncpg://", 1)
+        if v.startswith("postgresql+asyncpg://"):
+            parts = urlsplit(v)
+            query = dict(parse_qsl(parts.query, keep_blank_values=True))
+            if "sslmode" in query and "ssl" not in query:
+                query["ssl"] = query["sslmode"]
+            query.pop("sslmode", None)
+            query.pop("channel_binding", None)
+            v = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
         return v
 
-    model_config = SettingsConfigDict(extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
 settings = Settings()

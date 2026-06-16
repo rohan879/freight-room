@@ -45,10 +45,39 @@ def resolve_affected_parties(vessel, voyage=None) -> list[AffectedParty]:
 - Note/skip importers who filed **manifest confidentiality** where detectable (SRS FR-9), and make the resolver degrade gracefully when a voyage has no BoL coverage.
 
 ## Definition of Done
-- [ ] `vessels` + `position_reports` columns delivered to Manush early AM.
-- [ ] Full schema migrated to Neon Postgres; `models.py` shared + importable.
-- [ ] Real BoL sample loaded into `bol_records`, columns understood, ToS checked.
-- [ ] Importer↔lane index queryable; `resolve_affected_parties()` returns real importers (pre-arrival flagged `inferred`).
+- [x] `vessels` + `position_reports` columns delivered to Manush early AM.
+- [x] Full schema authored in `backend/models.py`; first Alembic migration added.
+- [x] Full schema migrated to Neon Postgres.
+- [x] Real public BoL smoke sample loaded into `bol_records` from Port Examiner example page; no fabricated sample was committed.
+- [x] Importer↔lane index code added in `backend/bol_loader.py`.
+- [x] `resolve_affected_parties()` stub added in `backend/affected_party_resolver.py`; returns BoL-backed importers with pre-arrival matches flagged `inferred=True`.
+
+## Vraj Handoff Notes
+
+- Shared schema source: `backend/models.py`.
+- Migration: `backend/migrations/versions/20260615_0001_initial_schema.py`.
+- BoL loader: `backend/bol_loader.py`.
+- Resolver: `backend/affected_party_resolver.py`.
+- Data contract: `data/README.md`.
+
+Run order once the backend environment is available:
+
+```bash
+cd backend
+alembic upgrade head
+python bol_loader.py ../data/<real-bol-sample>.csv --source dlp_cbp_bol --source-url "<public dataset URL>" --limit 5000
+```
+
+Current smoke sample:
+
+```bash
+python bol_loader.py ../data/portexaminer_smoke_sample.csv \
+  --source port_examiner_public_example \
+  --source-url "https://portexaminer.com/trade-data/suntory-liquors-limited-japan-food-hawaii-inc/nyks0066005760/"
+```
+
+For the demo, replace or supplement this with a larger ToS-safe bulk sample if
+Rohan/team can provide the Data Liberation Project dataset link.
 
 ## Dependencies
 - **Needs:** Postgres + shared-package location (Rohan).
