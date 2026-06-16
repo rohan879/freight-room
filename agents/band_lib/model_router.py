@@ -4,8 +4,8 @@ from openai import OpenAI
 # Mapping of agent roles to their respective AI/ML API models
 ROLE_MODELS = {
     "logistics": "gpt-4o",
-    "finance": "mistralai/Mistral-7B-Instruct-v0.2",
-    "carrier": "claude-3-5-sonnet",     # via AI/ML API id
+    "finance": "mistral-nemo",
+    "carrier": "claude-sonnet-4-6",     # via AI/ML API id
     "dissent": "google/gemma-3-4b-it",  # different model = genuine adversary
 }
 

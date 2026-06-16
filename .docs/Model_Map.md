@@ -10,8 +10,8 @@ This document details the model routing structure used by Freight-Room agents an
 | Agent Role | Model ID | Provider | Rationale for Selection |
 |---|---|---|---|
 | **Logistics Agent** | `gpt-4o` | AI/ML API | Requires high-quality planning, complex reasoning, and structured output parsing to manage vessel schedules. |
-| **Finance Agent** | `mistralai/Mistral-7B-Instruct-v0.2` | AI/ML API | Highly cost-effective and optimized for structured text tasks and basic numeric logic needed for demurrage and tariff estimates. |
-| **Carrier Agent** | `claude-3-5-sonnet` | AI/ML API | State-of-the-art conversational capabilities and negotiation logic required to resolve dispute resolutions with port operators. |
+| **Finance Agent** | `mistral-nemo` | AI/ML API | Highly cost-effective, modern 12B model optimized for structured text tasks and basic numeric logic needed for demurrage and tariff estimates. |
+| **Carrier Agent** | `claude-sonnet-4-6` | AI/ML API | State-of-the-art conversational capabilities and negotiation logic required to resolve dispute resolutions with port operators. |
 | **Dissent / Adversary Agent** | `google/gemma-3-4b-it` | AI/ML API | A distinct, lightweight open-weights model serving as a genuine adversary to challenge logistics assumptions and simulate edge cases. |
 | **Event-Severity Classifier** | `Qwen2.5-1.5B-Instruct` | Featherless | Specialist OSS agent deployed on low-latency serverless infrastructure to parse raw logs and return event severity (0.0 - 1.0) and entities. |
 
@@ -22,7 +22,7 @@ This document details the model routing structure used by Freight-Room agents an
 ### 1. Best Use of AI/ML API (Per-Agent-Role Model Router)
 Rather than using a single model for all agents, we leverage **AI/ML API**'s multi-model endpoint as a dynamic **per-agent-role router** (`client_for(role)`). 
 - Every agent pulls its LLM configuration programmatically.
-- It allows us to match the frontier model capability (e.g. `claude-3-5-sonnet` for negotiation vs `gpt-4o` for logistics planning) to the specific agent domain.
+- It allows us to match the frontier model capability (e.g. `claude-sonnet-4-6` for negotiation vs `gpt-4o` for logistics planning) to the specific agent domain.
 - If a provider goes down or becomes slow, the router can immediately point the role to an alternative model with zero code changes.
 
 ### 2. Best Use of Featherless (Specialist OSS Classifier)
