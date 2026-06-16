@@ -4,6 +4,8 @@ import asyncio
 from band import Agent
 from .model_router import client_for, ROLE_MODELS
 
+__all__ = ["BandAgent", "InterceptingAdapter", "client_for", "ROLE_MODELS"]
+
 class InterceptingAdapter:
     def __init__(self, target, callback):
         self.target = target
@@ -81,11 +83,13 @@ class BandAgent:
     def on_message(self, handler):
         self.handlers.append(handler)
 
-    async def create_room(self, title, seed_context) -> str:
-        # Note: server only expects the 'chat' key, title & seed_context are handled automatically or task_id is used.
+    async def create_room(self, title=None, seed_context=None) -> str:
         url = "api/v1/agent/chats"
+        chat_payload = {}
+        if title:
+            chat_payload["title"] = title
         payload = {
-            "chat": {}
+            "chat": chat_payload
         }
         response = await self._http_client.post(url, json=payload)
         response.raise_for_status()
@@ -115,11 +119,14 @@ class BandAgent:
         url = f"api/v1/agent/chats/{room_id}/messages"
         payload = {
             "message": {
-                "content": text,
-                "mentions": list(mentions)
+                "content": text
             }
         }
+        if mentions:
+            payload["message"]["mentions"] = list(mentions)
         response = await self._http_client.post(url, json=payload)
+        if response.status_code >= 400:
+            print(f"[{self.role}] Error sending message (HTTP {response.status_code}): {response.text}")
         response.raise_for_status()
         return response.json()
 
