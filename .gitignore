@@ -30,6 +30,8 @@ ENV/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+*.egg-info/
+.eggs/
 
 # Node/Frontend
 node_modules/

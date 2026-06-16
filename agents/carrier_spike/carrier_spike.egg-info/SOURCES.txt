@@ -1,7 +1,0 @@
-main.py
-pyproject.toml
-./main.py
-carrier_spike.egg-info/PKG-INFO
-carrier_spike.egg-info/SOURCES.txt
-carrier_spike.egg-info/dependency_links.txt
-carrier_spike.egg-info/top_level.txt
