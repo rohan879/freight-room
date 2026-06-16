@@ -36,11 +36,12 @@
 - Ensure the Railway backend still boots with the new `/ws` + `events.py` (the README references `app.main:app` but the app is `backend/main.py` — reconcile the start command so the deployed URL keeps working). Vercel frontend env `NEXT_PUBLIC_WS_URL` points at the Railway `/ws`.
 
 ## Definition of Done
-- [ ] `backend/events.py` shipped: pydantic schemas + `publish_disruption()` / `publish_room_event()` helpers, imported by Kelin/Dhruv/Varun/Chaitanya.
-- [ ] `/ws` broadcasts structured `room_events` to all connected dashboard clients (no raw-string echo).
-- [ ] Redis publish works from `agents/` processes against Upstash.
-- [ ] Documented run story (launch all services); optional `POST /demo/replay`.
-- [ ] Railway + Vercel deploys still green with the changes.
+- [x] `backend/events.py` shipped: pydantic schemas + `publish_disruption()` / `publish_room_event()` helpers, imported by Kelin/Dhruv/Varun/Chaitanya.
+- [x] `/ws` broadcasts structured `room_events` to all connected dashboard clients (no raw-string echo).
+- [x] Redis publish works from `agents/` processes against Upstash.
+- [x] Documented run story (launch all services); optional `POST /demo/replay`.
+- [x] Railway + Vercel deploys still green with the changes.
+
 
 ## Dependencies
 - **Needs:** event fields from Kelin (disruptions) + Dhruv (room_events); render shape agreed with Varun.
