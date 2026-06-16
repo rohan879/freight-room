@@ -32,7 +32,7 @@ Freight-Room is a multi-agent system designed to detect and resolve maritime sup
 #### 1. Backend
 ```bash
 cd backend
-uv run uvicorn app.main:app --reload
+uv run uvicorn main:app --reload
 ```
 *Accessible at http://localhost:8000. Docs at /docs.*
 
@@ -48,11 +48,35 @@ npm run dev
 uv run python infra/sanity_check.py
 ```
 
+#### 4. Running Day 2 Services (Backend + Detector + Agents)
+To run the full suite of agents and backend services locally for Day 2 tasks, we use a root `Makefile` and `Procfile.dev` to handle path resolution (`PYTHONPATH`) and orchestrate the tasks seamlessly.
+
+**Using Makefile:**
+- **Run Backend:** `make run-backend`
+- **Run Disruption Detector:** `make run-detector`
+- **Run Sentinel Room Orchestrator:** `make run-sentinel`
+- **Run all Agents (Sentinel, Logistics, Carrier, Finance):** `make run-agents`
+- **Run everything together (Backend + Detector + Agents):** `make run-all` (will try to use `overmind`/`honcho`/`foreman` if available, or fall back to running them in parallel processes).
+
+**Using individual scripts (Manual execution):**
+Make sure to include the `backend/` and `agents/` directories in your `PYTHONPATH` so imports work across modules:
+```bash
+# Start backend
+cd backend && uv run uvicorn main:app --reload
+
+# Start detector (from workspace root)
+PYTHONPATH=backend:agents uv run python backend/detector.py
+
+# Start Sentinel agent (from workspace root)
+PYTHONPATH=backend:agents uv run python agents/sentinel/main.py
+```
+
 ## Conventions
 - **Branching:** Use `feature/description` or `fix/description`.
 - **Commits:** Small, atomic commits with clear messages.
 - **PRs:** All changes via PR; require at least one approval.
 - **Formatting:** `ruff` for Python, `prettier` for JS/TS.
+
 
 ## Deployment
 - **Backend (Railway):** [https://freight-room-backend.up.railway.app](https://freight-room-backend.up.railway.app)
