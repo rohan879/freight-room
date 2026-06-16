@@ -1,0 +1,10 @@
+[project]
+name = "sentinel-spike"
+version = "0.1.0"
+description = "Dhruv's Sentinel Spike Agent (LangGraph)"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.setuptools]
+package-dir = {"sentinel_spike" = "."}
+packages = ["sentinel_spike"]

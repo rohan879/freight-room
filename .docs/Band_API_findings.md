@@ -15,8 +15,12 @@ This reference document compiles real-world, empirical observations and JSON pay
 * **Mention Translation:** The platform translates mention handles in raw message content to a specific format: `@[[<participant-id>]]` (e.g., `@[[1243de3b-6050-4bf8-9500-7187518af701]]`).
 
 ### 3. Recruitment Semantics
-* **Runtime Recruitment:** Works perfectly. An agent can call `POST /api/v1/agent/chats/{chat_id}/participants` at runtime to add other users or agents to a live chat room. 
-* **Validation:** The recruited agent instantly becomes a participant (with status `active`), allowing subsequent `@mentions` to reach them immediately.
+* **Same-Account Recruitment:** If the recruited agent is owned by the same user account (sibling agent), recruitment is instant and set to `active`.
+* **Cross-Boundary Recruitment (Verdict: FALLBACK / Consent-Based Join):** If the recruited agent is owned by a different user account, the recruitment starts in an `inactive` state (pending invitation). 
+  * The recruited agent cannot query `/context` (returns `404 Not Found` or `403 Forbidden`) until its owner accepts/joins the room via the Band UI.
+  * However, even while `inactive`, the recruited agent will still receive new messages mentioning it over the WebSocket channel.
+  * Once accepted/joined by the owner, the status changes to `active` and full context/history becomes accessible to the recruited agent.
+
 
 ---
 
