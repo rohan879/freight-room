@@ -1,0 +1,10 @@
+[project]
+name = "carrier-spike"
+version = "0.1.0"
+description = "Varun's Carrier Spike Agent (Pydantic AI)"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.setuptools]
+package-dir = {"carrier_spike" = "."}
+packages = ["carrier_spike"]

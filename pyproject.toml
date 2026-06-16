@@ -7,11 +7,14 @@ dependencies = [
     "asyncpg>=0.29.0",
     "redis>=5.0.0",
     "python-dotenv>=1.0.0",
-    "band-sdk[langgraph]>=1.0.0",
+    "band-sdk[langgraph,pydantic-ai]>=1.0.0",
 ]
 
 [tool.uv]
 managed = true
+
+[tool.setuptools]
+packages = []
 
 [tool.uv.workspace]
 members = ["agents/*"]

@@ -1,0 +1,5 @@
+Metadata-Version: 2.4
+Name: carrier-spike
+Version: 0.1.0
+Summary: Varun's Carrier Spike Agent (Pydantic AI)
+Requires-Python: >=3.12

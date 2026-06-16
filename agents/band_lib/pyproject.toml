@@ -4,3 +4,7 @@ version = "0.1.0"
 description = "Dhruv's Band wrapper"
 requires-python = ">=3.12"
 dependencies = []
+
+[tool.setuptools]
+package-dir = {"band_lib" = "."}
+packages = ["band_lib"]
