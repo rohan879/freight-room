@@ -2,6 +2,7 @@ import os
 import httpx
 import asyncio
 from band import Agent
+from .model_router import client_for, ROLE_MODELS
 
 class InterceptingAdapter:
     def __init__(self, target, callback):
