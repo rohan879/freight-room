@@ -1,0 +1,6 @@
+# Normalize line endings: Git stores LF, checks out native per-OS.
+# Silences the "LF will be replaced by CRLF" warnings on Windows.
+* text=auto
+
+# Keep shell scripts LF even on Windows checkouts.
+*.sh text eol=lf
