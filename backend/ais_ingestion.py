@@ -265,8 +265,13 @@ def handle_message(
     batcher: Batcher,
     capture: CaptureWriter,
     health: HealthCounter,
+    source: str = "live",
 ) -> None:
-    """Normalize one aisstream envelope and stage it for persistence."""
+    """Normalize one aisstream envelope and stage it for persistence.
+
+    `source` tags the persisted rows ('live' for the aisstream feed, 'replay'
+    when re-streaming a captured window via replay.py).
+    """
     msg_type = raw.get("MessageType")
     meta = raw.get("MetaData") or {}
     body = (raw.get("Message") or {}).get(msg_type) or {}
@@ -300,6 +305,7 @@ def handle_message(
                 "last_sog": sog,
                 "last_cog": cog,
                 "last_nav_status": nav_status,
+                "source": source,
             }
         )
         batcher.stage_position(
@@ -311,7 +317,7 @@ def handle_message(
                 "cog": cog,
                 "nav_status": nav_status,
                 "ts": ts,
-                "source": "live",
+                "source": source,
                 "captured_at": utcnow(),
             }
         )
@@ -331,6 +337,7 @@ def handle_message(
                 "dim_d": dims.get("D"),
                 "destination": (body.get("Destination") or "").strip() or None,
                 "eta": parse_eta(body.get("Eta")),
+                "source": source,
             }
         )
 

@@ -104,17 +104,22 @@ async def websocket_endpoint(websocket: WebSocket):
 async def trigger_replay(background_tasks: BackgroundTasks, file_path: str = None, speed: int = 20):
     backend_dir = os.path.dirname(os.path.abspath(__file__))
     replay_script = os.path.join(backend_dir, "replay.py")
-    
+
     if not os.path.exists(replay_script):
         return {"status": "error", "message": f"replay.py not found at {replay_script}"}
-        
+
+    # Replay only re-streams a REAL captured window (no synthetic fallback, C1),
+    # so a capture file path is required.
+    if not file_path:
+        return {"status": "error", "message": "file_path is required (a real data/captures/*.jsonl window)."}
+    if not os.path.exists(file_path):
+        return {"status": "error", "message": f"Capture file not found: {file_path}"}
+
     def run_replay():
-        cmd = ["uv", "run", "python", replay_script, "--speed", str(speed)]
-        if file_path:
-            cmd.append(file_path)
+        cmd = ["uv", "run", "python", replay_script, file_path, "--speed", str(speed)]
         print(f"Running replay command: {' '.join(cmd)}")
         subprocess.run(cmd, capture_output=True, text=True)
-        
+
     background_tasks.add_task(run_replay)
-    return {"status": "triggered", "message": f"Kicked off replay feeder in background (speed={speed})"}
+    return {"status": "triggered", "message": f"Kicked off replay of {file_path} (speed={speed})"}
 

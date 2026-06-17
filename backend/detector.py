@@ -1,6 +1,5 @@
 import os
 import sys
-import json
 import asyncio
 import logging
 import datetime as dt
@@ -15,7 +14,7 @@ from database import SessionLocal
 from models import DisruptionEvent, PositionReport, Vessel, utcnow
 from ports import PORTS, port_for
 from classifier import classify_event
-from redis_client import get_redis_client
+from events import publish_disruption
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s: %(message)s")
 logger = logging.getLogger("backend.detector")
@@ -28,32 +27,23 @@ POLL_INTERVAL_S = int(os.getenv("DETECTOR_POLL_INTERVAL_S", "10"))
 # Baseline ETAs cache: mmsi -> baseline_eta (datetime)
 baseline_etas = {}
 
-async def publish_disruption(event: DisruptionEvent, vessel_name: str):
-    """Publishes the disruption event to the Redis disruptions channel (Contract B)."""
-    redis_client = get_redis_client()
+async def emit(event: DisruptionEvent, vessel_name: str):
+    """Publish a new event to the Redis `disruptions` channel via the shared
+    Contract-B helper (events.publish_disruption) so the Sentinel receives the
+    locked {event_id, mmsi, vessel, port, type, severity, detected_at} shape."""
     try:
-        payload = {
-            "event_id": event.id,
-            "mmsi": event.mmsi,
-            "vessel": vessel_name,
-            "port": event.port,
-            "type": event.type,
-            "severity": float(event.severity) if isinstance(event.severity, (int, float, str)) and event.severity.replace('.', '', 1).isdigit() else 0.5,
-            "detected_at": event.detected_at.isoformat() if event.detected_at else utcnow().isoformat()
-        }
-        # In classifier.py, severity is returned as float. If it's a string, float(severity) will parse it.
-        # Fall back to 0.5 if not parsable.
-        try:
-            payload["severity"] = float(event.severity)
-        except Exception:
-            payload["severity"] = 0.5
-            
-        await redis_client.publish("disruptions", json.dumps(payload))
-        logger.info(f"[Detector] Successfully published event {event.id} ({event.type}) to Redis 'disruptions'.")
+        await publish_disruption(
+            event_id=event.id,
+            mmsi=event.mmsi,
+            vessel=vessel_name,
+            port=event.port or "Unknown",
+            type=event.type,
+            severity=str(event.severity),
+            detected_at=event.detected_at or utcnow(),
+        )
+        logger.info(f"[Detector] Published event {event.id} ({event.type}) to Redis 'disruptions'.")
     except Exception as e:
-        logger.error(f"[Detector] Failed to publish event to Redis: {e}")
-    finally:
-        await redis_client.aclose()
+        logger.error(f"[Detector] Failed to publish event {event.id} to Redis: {e}")
 
 async def check_anchorage_dwells(session: AsyncSession):
     """
@@ -161,7 +151,7 @@ async def check_anchorage_dwells(session: AsyncSession):
             await session.refresh(new_event)
             
             # Publish to Redis
-            await publish_disruption(new_event, vessel_name)
+            await emit(new_event, vessel_name)
 
 async def check_eta_slips(session: AsyncSession):
     """
@@ -239,7 +229,7 @@ async def check_eta_slips(session: AsyncSession):
             baseline_etas[mmsi] = current_eta
             
             # Publish to Redis
-            await publish_disruption(new_event, vessel_name)
+            await emit(new_event, vessel_name)
 
 async def run_detector():
     """Main detector loop running periodically."""
