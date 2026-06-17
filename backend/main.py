@@ -33,23 +33,32 @@ manager = ConnectionManager()
 redis_listener_task = None
 
 async def redis_broadcast_listener():
-    redis_client = get_redis_client()
-    pubsub = redis_client.pubsub()
-    await pubsub.subscribe("room_events")
     print("Started background listener for Redis 'room_events' channel")
-    try:
-        async for message in pubsub.listen():
-            if message["type"] == "message":
-                data = message["data"]
-                # Forward structured events directly to all connected dashboard WebSockets
-                await manager.broadcast(data)
-    except asyncio.CancelledError:
-        print("Redis broadcast listener cancelled")
-    except Exception as e:
-        print(f"Error in Redis broadcast listener: {e}")
-    finally:
-        await pubsub.unsubscribe("room_events")
-        await redis_client.aclose()
+    while True:
+        redis_client = get_redis_client()
+        pubsub = redis_client.pubsub()
+        try:
+            await pubsub.subscribe("room_events")
+            async for message in pubsub.listen():
+                if message["type"] == "message":
+                    data = message["data"]
+                    # Forward structured events directly to all connected dashboard WebSockets
+                    await manager.broadcast(data)
+        except asyncio.CancelledError:
+            print("Redis broadcast listener cancelled")
+            break
+        except Exception as e:
+            print(f"Error in Redis broadcast listener: {e}. Retrying in 5 seconds...")
+            await asyncio.sleep(5)
+        finally:
+            try:
+                await pubsub.unsubscribe("room_events")
+            except Exception:
+                pass
+            try:
+                await redis_client.aclose()
+            except Exception:
+                pass
 
 @app.on_event("startup")
 async def startup():
