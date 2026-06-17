@@ -31,7 +31,7 @@ def classify_event(event: dict) -> dict:
     
     # If no api_key is available, return a mock response for fallback/safety
     if not api_key:
-        print("Warning: FEATHERLESS_KEY is not set. Returning mock classification response.")
+        print("[Classifier] [MOCK FALLBACK] FEATHERLESS_KEY (and fallback OPENAI_API_KEY) not set. Returning mock classification response.")
         return get_mock_response(event)
         
     client = OpenAI(
@@ -59,6 +59,7 @@ Respond ONLY with a valid JSON object in the following format:
 """
 
     try:
+        print(f"[Classifier] [LIVE] Querying Featherless API at {base_url} with model {FEATHERLESS_MODEL}...")
         response = client.chat.completions.create(
             model=FEATHERLESS_MODEL,
             messages=[
@@ -71,9 +72,10 @@ Respond ONLY with a valid JSON object in the following format:
         
         content = response.choices[0].message.content.strip()
         result = json.loads(content)
+        print(f"[Classifier] [LIVE] Successfully received classification: {result}")
         return result
     except Exception as e:
-        print(f"Error calling Featherless classifier: {e}")
+        print(f"[Classifier] [MOCK FALLBACK] Error calling Featherless classifier: {e}. Falling back to mock.")
         # Fall back to mock response in case of API failure during demo/test
         return get_mock_response(event)
 

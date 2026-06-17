@@ -9,8 +9,11 @@ resolution-markers = [
 [manifest]
 members = [
     "band-lib",
+    "carrier",
     "carrier-spike",
+    "finance",
     "freight-room",
+    "logistics",
     "sentinel",
     "sentinel-spike",
 ]
@@ -279,6 +282,11 @@ wheels = [
 ]
 
 [[package]]
+name = "carrier"
+version = "0.1.0"
+source = { virtual = "agents/carrier" }
+
+[[package]]
 name = "carrier-spike"
 version = "0.1.0"
 source = { virtual = "agents/carrier_spike" }
@@ -498,6 +506,11 @@ sdist = { url = "https://files.pythonhosted.org/packages/e0/4d/f332313098c1de1b2
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a7/5f/ed01f9a3cdffbd5a008556fc7b2a08ddb1cc6ace7effa7340604b1d16699/docstring_parser-0.18.0-py3-none-any.whl", hash = "sha256:b3fcbed555c47d8479be0796ef7e19c2670d428d72e96da63f3a40122860374b", size = 22484, upload-time = "2026-04-14T04:09:18.638Z" },
 ]
+
+[[package]]
+name = "finance"
+version = "0.1.0"
+source = { virtual = "agents/finance" }
 
 [[package]]
 name = "freight-room"
@@ -1075,6 +1088,11 @@ sdist = { url = "https://files.pythonhosted.org/packages/03/04/471b916249fe7e220
 wheels = [
     { url = "https://files.pythonhosted.org/packages/10/2f/23e5b8fa22f75f73965c72e5c29e6fb8715263457394601e254fe26fbe31/logfire_api-4.37.0-py3-none-any.whl", hash = "sha256:1d756f8ba23aa56d438e0ba2c0f529a00fcac975b8785c561b058267f9465088", size = 138710, upload-time = "2026-06-12T20:47:05.526Z" },
 ]
+
+[[package]]
+name = "logistics"
+version = "0.1.0"
+source = { virtual = "agents/logistics" }
 
 [[package]]
 name = "multidict"
