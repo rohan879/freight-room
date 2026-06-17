@@ -132,7 +132,7 @@ Ground your response in real tariff rules (e.g., free days, per-day rates, or po
 """
     print(f"[Carrier Flow] Invoking PydanticAI model...")
     result = await pydantic_agent.run(prompt)
-    print(f"[Carrier Flow] Model returned counter-position: {result.data}")
+    print(f"[Carrier Flow] Model returned counter-position: {result.output}")
     
     # 4. DB Persistence
     async with SessionLocal() as session:
@@ -144,12 +144,12 @@ Ground your response in real tariff rules (e.g., free days, per-day rates, or po
             option_row = RecoveryOption(
                 room_id=incident.id,
                 proposer="carrier",
-                type=result.data.type,
-                feasibility=result.data.feasibility,
-                eta_delta_hours=result.data.eta_delta_hours,
-                cost_delta=result.data.cost_delta,
-                risk=result.data.risk,
-                rationale=result.data.rationale
+                type=result.output.type,
+                feasibility=result.output.feasibility,
+                eta_delta_hours=result.output.eta_delta_hours,
+                cost_delta=result.output.cost_delta,
+                risk=result.output.risk,
+                rationale=result.output.rationale
             )
             session.add(option_row)
             await session.commit()
@@ -158,7 +158,7 @@ Ground your response in real tariff rules (e.g., free days, per-day rates, or po
             print(f"[Carrier Flow] WARNING: Incident not found in DB. Counter-position will not be saved.")
             
     # Post response to room and mention Sentinel
-    await post_carrier_reply(room_id, result.data)
+    await post_carrier_reply(room_id, result.output)
 
 # Helper to filter mentions for the API payload to prevent 422 Unprocessable Entity
 def get_safe_mentions(my_agent_id: str, target_roles: list[str]) -> list[dict]:
@@ -231,8 +231,15 @@ class CarrierAdapter(PydanticAIAdapter):
 
         print(f"[Carrier] Wake word detected in room {room_id}! Running Carrier decision flow...")
         
-        # Run the carrier decision flow asynchronously
-        asyncio.create_task(run_carrier_decision(room_id, content))
+        # Run the carrier decision flow asynchronously with error logging
+        async def safe_run():
+            try:
+                await run_carrier_decision(room_id, content)
+            except Exception as e:
+                print(f"[Carrier Flow Error] Exception during carrier decision: {e}")
+                import traceback
+                traceback.print_exc()
+        asyncio.create_task(safe_run())
 
 async def main():
     global model, pydantic_agent, band_agent
@@ -272,10 +279,17 @@ async def main():
     
     # Register WebSocket log callback
     async def log_handler(event):
-        msg_data = event.get("data") or event
-        if isinstance(msg_data, dict):
-            content = msg_data.get("content") or ""
-            sender = msg_data.get("sender_name") or "System"
+        content = ""
+        sender = "System"
+        if hasattr(event, "msg"):
+            content = event.msg.content or ""
+            sender = event.msg.sender_name or "System"
+        elif isinstance(event, dict):
+            msg_data = event.get("data") or event
+            if isinstance(msg_data, dict):
+                content = msg_data.get("content") or ""
+                sender = msg_data.get("sender_name") or "System"
+        if content:
             print(f"[Carrier WebSocket Log] {sender}: {content[:80]}")
 
     band_agent.on_message(log_handler)

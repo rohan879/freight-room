@@ -4,6 +4,14 @@ import json
 import asyncio
 from dotenv import load_dotenv
 
+# Reconfigure stdout/stderr to UTF-8 to prevent Unicode/charmap encoding issues on Windows
+if sys.platform.startswith("win"):
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stderr.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+
 # Ensure backend and agents directories are in sys.path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../../backend")))
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -137,7 +145,7 @@ async def listen_disruptions(sentinel_agent, redis_client):
             if message and message["type"] == "message":
                 try:
                     data = json.loads(message["data"])
-                    print(f"\n🔔 [Sentinel] Received disruption event: {data}")
+                    print(f"\n[Sentinel] Received disruption event: {data}")
                     
                     event_id = data.get("event_id")
                     vessel = data.get("vessel")

@@ -227,11 +227,17 @@ async def main():
     
     # Register callback to log incoming WebSocket messages
     async def log_handler(event):
-        # We can print messages we see
-        msg_data = event.get("data") or event
-        if isinstance(msg_data, dict):
-            content = msg_data.get("content") or ""
-            sender = msg_data.get("sender_name") or "System"
+        content = ""
+        sender = "System"
+        if hasattr(event, "msg"):
+            content = event.msg.content or ""
+            sender = event.msg.sender_name or "System"
+        elif isinstance(event, dict):
+            msg_data = event.get("data") or event
+            if isinstance(msg_data, dict):
+                content = msg_data.get("content") or ""
+                sender = msg_data.get("sender_name") or "System"
+        if content:
             print(f"[Logistics WebSocket Log] {sender}: {content[:80]}")
 
     band_agent.on_message(log_handler)
