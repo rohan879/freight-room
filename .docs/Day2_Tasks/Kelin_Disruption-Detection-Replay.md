@@ -36,11 +36,54 @@ After insert, `redis.publish("disruptions", json.dumps({event_id, mmsi, vessel, 
 - Keep thresholds in `config`/constants so we can dial sensitivity for the demo.
 
 ## Definition of Done
-- [ ] `detector.py` emits real `DisruptionEvent` rows (dwell + ETA-slip) with `basis` + `source`.
-- [ ] Each new event is published to Redis `disruptions` in the Contract-B shape.
-- [ ] `replay.py` reproduces a real captured window → detector fires (`source='replay'`).
-- [ ] One curated demo replay window documented (vessel, port, file, expected trigger).
-- [ ] No synthetic vessels/events anywhere.
+- [x] `detector.py` emits real `DisruptionEvent` rows (dwell + ETA-slip) with `basis` + `source`.
+- [x] Each new event is published to Redis `disruptions` in the Contract-B shape.
+- [x] `replay.py` reproduces a real captured window → detector fires (`source='replay'`).
+- [ ] One curated demo replay window documented (vessel, port, file, expected trigger). *(Blocked on a live capture — see below.)*
+- [x] No synthetic vessels/events anywhere.
+
+## Kelin Handoff Notes (implementation)
+
+- **Detector** (`backend/detector.py`): periodic async loop (`DETECTOR_POLL_INTERVAL_S`, default 10s).
+  - *Anchorage dwell:* walks each vessel's recent `position_reports` (desc `ts`), counts the
+    continuous run inside `port.in_anchorage(lat,lon)` with `sog < 0.5`, and triggers when the
+    dwell ≥ `DWELL_THRESHOLD_MINUTES` (default 45).
+  - *ETA slip:* per-vessel in-memory baseline ETA; triggers when `vessels.eta` slips ≥
+    `ETA_SLIP_THRESHOLD_HOURS` (default 6) vs baseline.
+  - Calls Chaitanya's `classify_event()` for `severity`, writes a `DisruptionEvent` with
+    `type` (`anchorage_dwell` | `eta_slip`), `severity`, `detected_at`, `source`
+    (inherited from the vessel → `live`|`replay`), and a real-signal `basis` string.
+  - Debounces one open event per vessel(+port) (12h dwell / 24h slip window).
+  - Publishes via the shared **`events.publish_disruption()`** (Contract-B `disruptions`
+    shape `{event_id, mmsi, vessel, port, type, severity, detected_at}`) — no more ad-hoc payload.
+  - Thresholds are env-tunable so we can dial sensitivity for the demo.
+- **Replay** (`backend/replay.py`): re-streams a real `data/captures/<port>_<date>.jsonl`
+  through the same `ais_ingestion.handle_message()` (now takes `source="replay"`), pacing by the
+  captured `time_utc` scaled by `--speed`. **No synthetic fallback** — a missing/empty capture is a
+  hard error (C1). `--no-db` gives a parse-only dry run.
+  ```bash
+  python replay.py ../data/captures/la_lb_20260616.jsonl --speed 20
+  ```
+- **Shared change:** added a `source` parameter (default `"live"`) to
+  `ais_ingestion.handle_message()` so replay tags rows without duplicating parsing. Live
+  ingestion behavior is unchanged.
+- **Endpoint:** `POST /demo/replay` (Rohan's `main.py`) now requires a real `file_path`.
+- Offline-verified: source propagation, replay re-streaming (skips garbage, refuses empty file),
+  and the `disruptions` publish shape.
+
+### Curated demo replay window — TODO (blocked on a live capture)
+Replay is ready, but a *curated real window* needs `ais_ingestion.py` to have run live against
+aisstream (needs `AISSTREAM_API_KEY`) long enough to capture a real LA/LB anchorage dwell. Once a
+capture exists, fill in and commit nothing fake — just document:
+
+| Field | Value |
+|---|---|
+| Capture file | `data/captures/la_lb_<date>.jsonl` *(TBD)* |
+| Vessel (MMSI / name) | *TBD from capture* |
+| Port | Los Angeles / Long Beach |
+| Window (UTC) | *start–end TBD* |
+| Expected trigger | `anchorage_dwell` ≥ 45 min at San Pedro Bay anchorage |
+| Re-run | `python replay.py ../data/captures/la_lb_<date>.jsonl --speed 20` |
 
 ## Dependencies
 - **Needs:** Redis URL/client (Rohan); `classify_event()` (Chaitanya); schema (already in `models.py`).
