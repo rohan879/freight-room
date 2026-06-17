@@ -14,6 +14,7 @@ def get_redis_client():
     return redis.from_url(
         settings.REDIS_URL,
         decode_responses=True,
-        ssl_cert_reqs=None
+        ssl_cert_reqs=None,
+        health_check_interval=30
     )
 
