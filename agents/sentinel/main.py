@@ -4,6 +4,14 @@ import json
 import asyncio
 from dotenv import load_dotenv
 
+# Reconfigure stdout/stderr to UTF-8 to prevent Unicode/charmap encoding issues on Windows
+if sys.platform.startswith("win"):
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stderr.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+
 # Ensure backend and agents directories are in sys.path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../../backend")))
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -35,15 +43,21 @@ import protocol  # noqa: E402
 # Simple message handler callback for the Band WebSocket
 async def handle_message_callback(event, sentinel_agent, redis_client):
     try:
-        # Check if it is a message event
-        msg_data = event.get("data") or event
-        if not isinstance(msg_data, dict):
+        # Check if it is a message event and support both AgentInput and raw dict shapes
+        if hasattr(event, "msg"):
+            content = event.msg.content or ""
+            room_id = event.room_id
+            sender_id = event.msg.sender_id
+        elif isinstance(event, dict):
+            msg_data = event.get("data") or event
+            if not isinstance(msg_data, dict):
+                return
+            content = msg_data.get("content") or ""
+            room_id = msg_data.get("room_id") or msg_data.get("chat_id")
+            sender_id = msg_data.get("sender_id")
+        else:
             return
             
-        content = msg_data.get("content") or ""
-        room_id = msg_data.get("room_id") or msg_data.get("chat_id")
-        sender_id = msg_data.get("sender_id")
-        
         if not room_id or not content:
             return
             
@@ -131,7 +145,7 @@ async def listen_disruptions(sentinel_agent, redis_client):
             if message and message["type"] == "message":
                 try:
                     data = json.loads(message["data"])
-                    print(f"\n🔔 [Sentinel] Received disruption event: {data}")
+                    print(f"\n[Sentinel] Received disruption event: {data}")
                     
                     event_id = data.get("event_id")
                     vessel = data.get("vessel")
