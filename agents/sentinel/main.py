@@ -35,15 +35,21 @@ import protocol  # noqa: E402
 # Simple message handler callback for the Band WebSocket
 async def handle_message_callback(event, sentinel_agent, redis_client):
     try:
-        # Check if it is a message event
-        msg_data = event.get("data") or event
-        if not isinstance(msg_data, dict):
+        # Check if it is a message event and support both AgentInput and raw dict shapes
+        if hasattr(event, "msg"):
+            content = event.msg.content or ""
+            room_id = event.room_id
+            sender_id = event.msg.sender_id
+        elif isinstance(event, dict):
+            msg_data = event.get("data") or event
+            if not isinstance(msg_data, dict):
+                return
+            content = msg_data.get("content") or ""
+            room_id = msg_data.get("room_id") or msg_data.get("chat_id")
+            sender_id = msg_data.get("sender_id")
+        else:
             return
             
-        content = msg_data.get("content") or ""
-        room_id = msg_data.get("room_id") or msg_data.get("chat_id")
-        sender_id = msg_data.get("sender_id")
-        
         if not room_id or not content:
             return
             
