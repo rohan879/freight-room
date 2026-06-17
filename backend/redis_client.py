@@ -11,5 +11,9 @@ from config import settings  # noqa: E402
 
 
 def get_redis_client():
-    return redis.from_url(settings.REDIS_URL, decode_responses=True)
+    return redis.from_url(
+        settings.REDIS_URL,
+        decode_responses=True,
+        ssl_cert_reqs=None
+    )
 
