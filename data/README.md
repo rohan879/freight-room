@@ -37,6 +37,37 @@ python bol_loader.py ../data/<real-bol-sample>.csv \
 No fabricated vessels, importers, shipments, tariffs, or costs should be placed
 here. If a row appears confidential or redacted, skip it.
 
+## Vraj Day 2 Tariff Sample
+
+Use real carrier demurrage/detention tariff rows from public carrier pages or
+PDFs. Each row must carry its `source_url`; do not enter approximate rates.
+
+Expected columns can be named flexibly; `backend/tariff_loader.py` recognizes:
+
+- `carrier`
+- `port`
+- `equipment`
+- `free_days`
+- `tier`
+- `per_day_rate`
+- `source_url`
+
+Example row shape, with real values filled from a cited source:
+
+```csv
+carrier,port,equipment,free_days,tier,per_day_rate,source_url
+Maersk,Los Angeles,dry,5,6-10,<published daily rate>,https://...
+```
+
+Load the sample from `backend`:
+
+```bash
+python tariff_loader.py ../data/<real-tariffs>.csv --replace
+```
+
+The cost helper intentionally returns `available=false` when no cited tariff row
+matches, rather than inventing or estimating rates.
+
 ## Day 1 AIS Captures
 
 `backend/ais_ingestion.py` writes raw aisstream.io messages to

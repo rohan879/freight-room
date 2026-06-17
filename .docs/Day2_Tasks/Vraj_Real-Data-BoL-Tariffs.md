@@ -40,9 +40,16 @@ def compute_dd_exposure(carrier, port, equipment, days) -> dict:
 ## Definition of Done
 - [ ] Real DLP BoL sample loaded into `bol_records`; LA/LB lane has real importers.
 - [ ] `bol_lane_importer_index` built; `resolve_affected_parties()` returns real importers (inference flagged).
-- [ ] Real Maersk/Hapag D&D tariffs loaded into `tariff_rates` (cited `source_url`).
-- [ ] `compute_dd_exposure()` returns real cost + source; dollar-meter value available.
+- [ ] Real Maersk/Hapag D&D tariffs loaded into `tariff_rates` (cited `source_url`). Loader added in `backend/tariff_loader.py`; still needs cited CSV rows.
+- [x] `compute_dd_exposure()` added in `backend/cost.py`; returns real DB-backed cost + source, or `available=false` without inference when no tariff matches.
 - [ ] No fabricated importers, vessels, or rates (C1).
+
+## Day 2 Implementation Notes
+
+- Tariff CSV loader: `backend/tariff_loader.py`.
+- Cost helper: `backend/cost.py`.
+- Finance agent now handles missing tariffs truthfully by emitting `cost_delta=null` instead of inventing a value.
+- Required manual input: real Maersk/Hapag tariff rows for the demo carrier/port/equipment, each with a public `source_url`.
 
 ## Dependencies
 - **Needs:** schema (done); demo vessel/port focus from Kelin.

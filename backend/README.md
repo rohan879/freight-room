@@ -74,3 +74,30 @@ resolve_affected_parties(session, vessel, voyage=None, carrier=None, arrival_por
 It returns real importers from `bol_records` or the aggregate lane index. By
 default results are marked `inferred=True`, because pre-arrival importer mapping
 is historical inference rather than a confirmed current manifest.
+
+## D&D Tariffs and Cost Helper
+
+Load cited carrier demurrage/detention rows into `tariff_rates`:
+
+```bash
+python tariff_loader.py ../data/<real-tariffs>.csv --replace
+```
+
+Expected CSV columns are flexible aliases for:
+
+- `carrier`
+- `port`
+- `equipment`
+- `free_days`
+- `tier`
+- `per_day_rate`
+- `source_url`
+
+`cost.py` exposes:
+
+```python
+await compute_dd_exposure(session, carrier, port, equipment, days)
+```
+
+The helper uses only cited `tariff_rates` rows. If no row matches, it returns
+`available=False` with a basis explaining that no cost was inferred.
