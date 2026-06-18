@@ -18,7 +18,7 @@
 - Pull the **Data Liberation Project — CBP Bills of Lading** FOIA dataset. Map → `BolRecord` (importer/consignee, shipper, `vessel_name`, `voyage`, `carrier`, `container_number`, `arrival_port`, `foreign_port`, `arrival_date`, `cargo_desc`); set `source` + `source_url`; honor `manifest_confidential`. Use/extend `bol_loader.py`; compute `lane_key`.
 - **Critical:** the rows must cover the **vessel name(s)** Kelin's detector/replay will actually flag, or `resolve_affected_parties(vessel=<name>, arrival_port=<port>)` returns empty. Align vessel names with Kelin's curated replay today.
 
-**Status:** a real public LA/Maersk BoL sample has been prepared locally at `data/portexaminer_la_maersk_sample.csv` from Port Examiner:
+**Status:** a real public LA/Maersk BoL sample was loaded from local file `data/portexaminer_la_maersk_sample.csv` using Port Examiner as the cited source:
 
 ```text
 https://portexaminer.com/trade-data/kuehne-nagel-ltd-qingdao-branch-kuehne-nagel-inc/maeu590215835/
@@ -26,7 +26,7 @@ https://portexaminer.com/trade-data/kuehne-nagel-ltd-qingdao-branch-kuehne-nagel
 
 It maps BoL `MAEU590215835` to importer `KUEHNE + NAGEL,INC.`, vessel `MAERSK DAMIETTA`, voyage `1404`, carrier `Maersk`, container `MRKU6500012`, arrival port `Los Angeles, California`, foreign port `Ching Tao, China (Mainland)`, arrival date `2014-02-03`, and dry-container cargo. The file is intentionally gitignored with the rest of `data/`; do not commit local data files.
 
-Pending DB load command, from `backend/`:
+Load command used from `backend/`:
 
 ```bash
 ../.venv/bin/python bol_loader.py ../data/portexaminer_la_maersk_sample.csv \
@@ -35,7 +35,7 @@ Pending DB load command, from `backend/`:
   --limit 5000
 ```
 
-The actual DB write is still pending because this environment hit the approval limit during the load attempt. Once loaded, align Kelin's replay/demo vessel to `MAERSK DAMIETTA` / `Los Angeles` or provide the final demo vessel so this row can be swapped for matching public BoL coverage.
+The DB load completed successfully: `Loaded 1 BoL records; rebuilt 2 importer/lane index rows.` Resolver verification for `MAERSK DAMIETTA` / `Los Angeles` returns `KUEHNE + NAGEL,INC.` with `inferred=True` and the Port Examiner source URL. Align Kelin's replay/demo vessel to `MAERSK DAMIETTA` / `Los Angeles`, or provide the final demo vessel so this row can be swapped for matching public BoL coverage.
 
 ### 2. Build the lane→importer index
 - Aggregate `bol_records` → `bol_lane_importer_index` (importer_name, vessel_name, carrier, arrival_port, lane_key, `shipment_count`, first/last arrival, `sample_bol_ref`, `basis`). This powers pre-arrival inference (already flagged `inferred=true` by the resolver).
@@ -53,7 +53,7 @@ The actual DB write is still pending because this environment hit the approval l
 **Status:** fixed. The carrier agent now calls `compute_dd_exposure()` and only uses a `cost_delta` when a cited tariff match is available. If no carrier/port/equipment match exists, it forces `cost_delta=null`, records `source="fmc_rule"`, and grounds the rationale in the FMC facts instead of inventing free days or rates.
 
 ## Definition of Done
-- [ ] Real DLP/public BoL loaded; `bol_lane_importer_index` built; `resolve_affected_parties()` returns **real importers** for the demo vessel (inference flagged). Pending DB load of the prepared Port Examiner sample or final Kelin-aligned vessel.
+- [x] Real DLP/public BoL loaded; `bol_lane_importer_index` built; `resolve_affected_parties()` returns **real importers** for the demo vessel (inference flagged) when the demo vessel is `MAERSK DAMIETTA` / `Los Angeles`.
 - [x] `tariff_rates` covers Maersk / Los Angeles or Long Beach / dry equipment; `compute_dd_exposure()` returns real cost there.
 - [x] FMC dispute-facts resource available + cited by the carrier exchange.
 - [x] Carrier agent no longer invents tariff terms (truthful fallback).
