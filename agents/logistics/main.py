@@ -4,6 +4,9 @@ import json
 import asyncio
 from dotenv import load_dotenv
 
+if sys.platform.startswith("win"):
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
 # Ensure backend and agents directories are in sys.path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../../backend")))
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))

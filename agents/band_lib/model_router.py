@@ -7,6 +7,8 @@ ROLE_MODELS = {
     "finance": "mistral-nemo",
     "carrier": "claude-sonnet-4-6",     # via AI/ML API id
     "dissent": "google/gemma-3-4b-it",  # different model = genuine adversary
+    "procurement": "gpt-4o",
+    "customer_impact": "gpt-4o-mini",
 }
 
 def client_for(role: str):

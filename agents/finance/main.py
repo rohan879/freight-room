@@ -4,6 +4,9 @@ import json
 import asyncio
 from dotenv import load_dotenv
 
+if sys.platform.startswith("win"):
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
 # Ensure backend and agents directories are in sys.path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../../backend")))
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -65,8 +68,8 @@ async def process_logistics_option(room_id: str, content: str):
         print("[Finance Agent] Message did not contain a valid RecoveryOptionMsg JSON block. Ignoring.")
         return
         
-    if opt_msg.proposer != "logistics":
-        print(f"[Finance Agent] Ignoring option from non-logistics proposer: {opt_msg.proposer}")
+    if opt_msg.proposer not in ["logistics", "procurement"]:
+        print(f"[Finance Agent] Ignoring option from non-logistics/procurement proposer: {opt_msg.proposer}")
         return
         
     print(f"[Finance Agent] Extracted option of type: {opt_msg.type}, ETA delta: {opt_msg.eta_delta_hours} hours")
@@ -113,15 +116,31 @@ async def process_logistics_option(room_id: str, content: str):
         print(f"[Finance Agent] Calculating D&D for Carrier: {carrier_name}, Port: {port_name}, Equip: {equipment_type}")
         baseline_cost_data = await compute_dd_exposure(session, carrier_name, port_name, equipment_type, int(baseline_days))
         option_cost_data = await compute_dd_exposure(session, carrier_name, port_name, equipment_type, int(option_days))
-        
-        baseline_amount = baseline_cost_data["amount"]
-        option_amount = option_cost_data["amount"]
-        cost_delta = option_amount - baseline_amount
-        
-        free_days = option_cost_data["free_days"]
-        source_url = option_cost_data["source_url"]
-        
-        print(f"[Finance Agent] Baseline D&D: ${baseline_amount:.2f}, Option D&D: ${option_amount:.2f}, Delta: ${cost_delta:.2f}")
+
+        if baseline_cost_data.get("available") and option_cost_data.get("available"):
+            baseline_amount = baseline_cost_data["amount"]
+            option_amount = option_cost_data["amount"]
+            cost_delta = option_amount - baseline_amount
+            free_days = option_cost_data["free_days"]
+            source_url = option_cost_data["source_url"]
+            delta_label = f"${cost_delta:.2f}"
+            rationale_text = (
+                f"D&D cost delta of {delta_label} calculated using {carrier_name} tariff rules "
+                f"({free_days} free days). Source: {source_url}"
+            )
+        else:
+            baseline_amount = 0.0
+            option_amount = 0.0
+            cost_delta = None
+            free_days = option_cost_data.get("free_days", 0)
+            source_url = option_cost_data.get("source_url") or "No cited tariff source matched"
+            delta_label = "unavailable"
+            rationale_text = (
+                "D&D tariff unavailable for this carrier/port/equipment combination; "
+                f"{option_cost_data.get('basis') or baseline_cost_data.get('basis')}"
+            )
+
+        print(f"[Finance Agent] Baseline D&D: ${baseline_amount:.2f}, Option D&D: ${option_amount:.2f}, Delta: {delta_label}")
         
         # 3. Request LLM financial rationale citing source_url
         prompt = f"""You are the Finance Agent in a logistics war room. 
@@ -138,18 +157,19 @@ Cost calculation parameters:
 - Equipment: {equipment_type}
 - Baseline Days: {baseline_days} days (Baseline D&D Cost: ${baseline_amount:.2f})
 - Option Days: {option_days:.1f} days (Option D&D Cost: ${option_amount:.2f})
-- Cost Delta: ${cost_delta:.2f}
+- Cost Delta: {delta_label}
 - Free Days: {free_days} days
 - Source URL: {source_url}
 
 Respond ONLY with a JSON object in this format:
 {{
-  "rationale": "A 1-2 sentence explanation of the demurrage/detention costs, mentioning the free days ({free_days}), the cost delta (${cost_delta:.2f}), and explicitly citing the source url: {source_url}."
+  "rationale": "A 1-2 sentence explanation of the demurrage/detention costs, mentioning the free days ({free_days}), the cost delta ({delta_label}), and explicitly citing the source url: {source_url}."
 }}
 """
-        
-        rationale_text = f"D&D cost delta of ${cost_delta:.2f} calculated using {carrier_name} tariff rules ({free_days} free days). Source: {source_url}"
+
         try:
+            if cost_delta is None:
+                raise ValueError("No cited tariff matched this option; skipping LLM cost rationale.")
             response = llm_client.chat.completions.create(
                 model=model_name,
                 messages=[
@@ -169,7 +189,7 @@ Respond ONLY with a JSON object in this format:
         if incident:
             opt_row_stmt = select(RecoveryOption).where(
                 RecoveryOption.room_id == incident.id,
-                RecoveryOption.proposer == "logistics",
+                RecoveryOption.proposer == opt_msg.proposer,
                 RecoveryOption.type == opt_msg.type
             ).order_by(RecoveryOption.created_at.desc()).limit(1)
             opt_row_res = await session.execute(opt_row_stmt)
@@ -180,7 +200,7 @@ Respond ONLY with a JSON object in this format:
                 await session.commit()
                 print(f"[Finance Agent] Updated RecoveryOption in DB: {opt_row.id} with cost_delta={cost_delta}")
             else:
-                print(f"[Finance Agent] WARNING: RecoveryOption for room {room_id} and type {opt_msg.type} not found in DB.")
+                print(f"[Finance Agent] WARNING: RecoveryOption for room {room_id}, proposer={opt_msg.proposer}, type={opt_msg.type} not found in DB.")
                 
     # 5. Format and post response back to room
     annotated_opt = protocol.RecoveryOptionMsg(

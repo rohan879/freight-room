@@ -8,6 +8,7 @@ dependencies = [
     "redis>=5.0.0",
     "python-dotenv>=1.0.0",
     "band-sdk[langgraph,pydantic-ai]>=1.0.0",
+    "crewai>=1.14.7",
 ]
 
 [tool.uv]

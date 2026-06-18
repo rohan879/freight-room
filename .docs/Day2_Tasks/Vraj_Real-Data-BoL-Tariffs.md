@@ -40,9 +40,18 @@ def compute_dd_exposure(carrier, port, equipment, days) -> dict:
 ## Definition of Done
 - [ ] Real DLP BoL sample loaded into `bol_records`; LA/LB lane has real importers.
 - [ ] `bol_lane_importer_index` built; `resolve_affected_parties()` returns real importers (inference flagged).
-- [ ] Real Maersk/Hapag D&D tariffs loaded into `tariff_rates` (cited `source_url`).
-- [ ] `compute_dd_exposure()` returns real cost + source; dollar-meter value available.
+- [x] Real Maersk LA/LB import demurrage rows loaded into `tariff_rates` from the official U.S. Import Demurrage Tariff PDF. Hapag rows remain optional unless the demo carrier is Hapag.
+- [x] `compute_dd_exposure()` added in `backend/cost.py`; returns real DB-backed cost + source, or `available=false` without inference when no tariff matches.
 - [ ] No fabricated importers, vessels, or rates (C1).
+
+## Day 2 Implementation Notes
+
+- Tariff CSV loader: `backend/tariff_loader.py`.
+- Cost helper: `backend/cost.py`.
+- Finance agent now handles missing tariffs truthfully by emitting `cost_delta=null` instead of inventing a value.
+- Loaded Maersk source: `https://www.maersk.com/~/media_sc9/maersk/local-information/files/north-america/united-states-of-america/import/us-import-demurrage-tariff-effective-01-jan-2026-v2.pdf`.
+- Loaded Maersk rows: Los Angeles + Long Beach, dry containers, 4 free days, Day 5-8 = 300 USD/day, Day 9-13 = 345 USD/day, Day 14+ = 395 USD/day.
+- Required manual input only if demo changes carrier: real Hapag tariff rows for the demo carrier/port/equipment, each with a public `source_url`.
 
 ## Dependencies
 - **Needs:** schema (done); demo vessel/port focus from Kelin.

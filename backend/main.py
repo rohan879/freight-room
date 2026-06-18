@@ -1,12 +1,35 @@
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, BackgroundTasks
-from database import engine
-from redis_client import get_redis_client
 import asyncio
 import os
-import subprocess
+import sys
 
+if sys.platform == 'win32':
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, BackgroundTasks, Depends, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from database import engine, SessionLocal, get_db
+from redis_client import get_redis_client
+import subprocess
+import json
+import datetime
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+from models import Incident, DisruptionEvent, RecoveryOption, AffectedParty, Participant, Vote, Dissent, Decision, Vessel
+from events import publish_room_event
+from ports import PORTS
+from typing import Optional
+from pydantic import BaseModel
 
 app = FastAPI(title="Freight-Room Backend")
+
+# Enable CORS for frontend cross-origin requests
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 class ConnectionManager:
     def __init__(self):
@@ -94,7 +117,6 @@ async def websocket_endpoint(websocket: WebSocket):
     try:
         while True:
             # Keep the WebSocket connection open and accept messages/pings from client
-            # Drop the demo "Client says:" echo and raw-string publishes.
             data = await websocket.receive_text()
             print(f"Received WebSocket message from client: {data}")
     except WebSocketDisconnect:
@@ -108,8 +130,6 @@ async def trigger_replay(background_tasks: BackgroundTasks, file_path: str = Non
     if not os.path.exists(replay_script):
         return {"status": "error", "message": f"replay.py not found at {replay_script}"}
 
-    # Replay only re-streams a REAL captured window (no synthetic fallback, C1),
-    # so a capture file path is required.
     if not file_path:
         return {"status": "error", "message": "file_path is required (a real data/captures/*.jsonl window)."}
     if not os.path.exists(file_path):
@@ -123,3 +143,337 @@ async def trigger_replay(background_tasks: BackgroundTasks, file_path: str = Non
     background_tasks.add_task(run_replay)
     return {"status": "triggered", "message": f"Kicked off replay of {file_path} (speed={speed})"}
 
+# Helper to format incident payload
+async def format_incident_payload(incident: Incident) -> dict:
+    event = incident.event
+    vessel_name = event.vessel.name if (event and event.vessel) else ""
+    mmsi = event.mmsi if event else 999999999
+    
+    event_data = {
+        "vessel": vessel_name,
+        "mmsi": mmsi,
+        "port": event.port if event else "",
+        "type": event.type if event else "",
+        "severity": event.severity if event else "",
+        "detected_at": event.detected_at.isoformat() if (event and event.detected_at) else ""
+    }
+    
+    affected_parties = []
+    if event and event.affected_parties:
+        for p in event.affected_parties:
+            affected_parties.append({
+                "importer_name": p.importer_name,
+                "cargo_desc": p.cargo_desc,
+                "bol_ref": p.bol_ref or "",
+                "inferred": p.inferred,
+                "basis": p.basis,
+                "source_url": p.source_url or ""
+            })
+            
+    options = []
+    for o in incident.options:
+        options.append({
+            "id": o.id,
+            "proposer": o.proposer,
+            "type": o.type,
+            "feasibility": o.feasibility,
+            "eta_delta_hours": o.eta_delta_hours,
+            "cost_delta": float(o.cost_delta) if o.cost_delta is not None else None,
+            "risk": o.risk or "",
+            "rationale": o.rationale,
+            "source_url": o.source or "https://www.maersk.com/local-information/united-states/import"
+        })
+        
+    participants = []
+    for p in incident.participants:
+        participants.append({
+            "role": p.role,
+            "framework": p.framework,
+            "status": p.status
+        })
+        
+    dissent = incident.dissents[-1] if incident.dissents else None
+    
+    recommendation = None
+    if incident.options:
+        best_opt = None
+        for opt in incident.options:
+            if opt.proposer == "logistics":
+                best_opt = opt
+                break
+        if not best_opt and incident.options:
+            best_opt = incident.options[0]
+            
+        if best_opt:
+            recommendation = {
+                "option_id": best_opt.id,
+                "proposer": best_opt.proposer,
+                "type": best_opt.type,
+                "feasibility": best_opt.feasibility,
+                "eta_delta_hours": best_opt.eta_delta_hours,
+                "cost_delta": float(best_opt.cost_delta) if best_opt.cost_delta is not None else None,
+                "rationale": best_opt.rationale,
+                "contested": dissent.target_option_id == best_opt.id if (dissent and dissent.material) else False,
+                "source_url": best_opt.source or "https://www.maersk.com/local-information/united-states/import"
+            }
+            
+    dissent_data = None
+    if dissent:
+        dissent_data = {
+            "objection": dissent.objection,
+            "material": dissent.material,
+            "target_option_id": dissent.target_option_id
+        }
+            
+    return {
+        "incident": {
+            "id": incident.id,
+            "band_room_id": incident.band_room_id,
+            "phase": incident.phase
+        },
+        "event": event_data,
+        "affected_parties": affected_parties,
+        "options": options,
+        "participants": participants,
+        "recommendation": recommendation,
+        "dissent": dissent_data
+    }
+
+@app.get("/incidents/active")
+async def get_active_incident(db=Depends(get_db)):
+    # Find the latest open incident (not approved, rejected, or completed)
+    stmt = (
+        select(Incident)
+        .where(Incident.phase.notin_(["approved", "rejected", "completed"]))
+        .order_by(Incident.id.desc())
+        .options(
+            selectinload(Incident.event).selectinload(DisruptionEvent.vessel),
+            selectinload(Incident.event).selectinload(DisruptionEvent.affected_parties),
+            selectinload(Incident.options),
+            selectinload(Incident.participants),
+            selectinload(Incident.votes),
+            selectinload(Incident.dissents),
+        )
+    )
+    res = await db.execute(stmt)
+    incident = res.scalar_one_or_none()
+    
+    # If no open incident, fallback to the absolute latest incident overall
+    if not incident:
+        stmt_latest = (
+            select(Incident)
+            .order_by(Incident.id.desc())
+            .options(
+                selectinload(Incident.event).selectinload(DisruptionEvent.vessel),
+                selectinload(Incident.event).selectinload(DisruptionEvent.affected_parties),
+                selectinload(Incident.options),
+                selectinload(Incident.participants),
+                selectinload(Incident.votes),
+                selectinload(Incident.dissents),
+            )
+        )
+        res_latest = await db.execute(stmt_latest)
+        incident = res_latest.scalar_one_or_none()
+        
+    if not incident:
+        raise HTTPException(status_code=404, detail="No active or completed incidents found")
+        
+    payload = await format_incident_payload(incident)
+    return payload
+
+@app.get("/incidents/{id}")
+async def get_incident_by_id(id: int, db=Depends(get_db)):
+    stmt = (
+        select(Incident)
+        .where(Incident.id == id)
+        .options(
+            selectinload(Incident.event).selectinload(DisruptionEvent.vessel),
+            selectinload(Incident.event).selectinload(DisruptionEvent.affected_parties),
+            selectinload(Incident.options),
+            selectinload(Incident.participants),
+            selectinload(Incident.votes),
+            selectinload(Incident.dissents),
+        )
+    )
+    res = await db.execute(stmt)
+    incident = res.scalar_one_or_none()
+    
+    if not incident:
+        raise HTTPException(status_code=404, detail=f"Incident #{id} not found")
+        
+    payload = await format_incident_payload(incident)
+    return payload
+
+class DecisionRequest(BaseModel):
+    action: str  # "approve" or "reject"
+    actor: str
+    reason: Optional[str] = None
+    option_id: Optional[int] = None
+
+@app.post("/incidents/{id}/decision")
+async def record_decision(id: int, req: DecisionRequest, db=Depends(get_db)):
+    stmt = (
+        select(Incident)
+        .where(Incident.id == id)
+        .options(
+            selectinload(Incident.event).selectinload(DisruptionEvent.vessel),
+            selectinload(Incident.event).selectinload(DisruptionEvent.affected_parties),
+            selectinload(Incident.options),
+            selectinload(Incident.participants),
+            selectinload(Incident.votes),
+            selectinload(Incident.dissents),
+        )
+    )
+    res = await db.execute(stmt)
+    incident = res.scalar_one_or_none()
+    
+    if not incident:
+        raise HTTPException(status_code=404, detail=f"Incident #{id} not found")
+        
+    # Write a Decision row
+    decision_row = Decision(
+        room_id=incident.id,
+        option_id=req.option_id,
+        human_action=req.action,
+        actor=req.actor,
+        reason=req.reason
+    )
+    db.add(decision_row)
+    
+    # Update incident phase directly to keep local state in sync
+    new_phase = "approved" if req.action.lower() == "approve" else "rejected"
+    incident.phase = new_phase
+    await db.commit()
+    await db.refresh(incident)
+    
+    # Publish 'decision' room_event to Redis room_events channel (Contract B)
+    # AND publish to Redis decisions channel for the Sentinel loop
+    redis_client = get_redis_client()
+    try:
+        import datetime
+        ts_now = datetime.datetime.now(datetime.UTC).isoformat()
+        await publish_room_event(
+            kind="decision",
+            room_id=incident.band_room_id,
+            ts=ts_now,
+            payload={
+                "action": req.action,
+                "actor": req.actor,
+                "reason": req.reason,
+                "option_id": req.option_id
+            },
+            redis_client=redis_client
+        )
+        await publish_room_event(
+            kind="phase_change",
+            room_id=incident.band_room_id,
+            ts=ts_now,
+            payload={
+                "phase": new_phase,
+                "old_phase": "awaiting_approval",
+                "new_phase": new_phase
+            },
+            redis_client=redis_client
+        )
+        
+        decisions_payload = {
+            "incident_id": incident.id,
+            "action": req.action,
+            "actor": req.actor,
+            "reason": req.reason,
+            "option_id": req.option_id
+        }
+        await redis_client.publish("decisions", json.dumps(decisions_payload))
+        print(f"Published decision to decisions channel: {decisions_payload}")
+    finally:
+        await redis_client.aclose()
+        
+    # Refresh updated incident state and return payload
+    stmt_updated = (
+        select(Incident)
+        .where(Incident.id == id)
+        .options(
+            selectinload(Incident.event).selectinload(DisruptionEvent.vessel),
+            selectinload(Incident.event).selectinload(DisruptionEvent.affected_parties),
+            selectinload(Incident.options),
+            selectinload(Incident.participants),
+            selectinload(Incident.votes),
+            selectinload(Incident.dissents),
+        )
+    )
+    res_updated = await db.execute(stmt_updated)
+    incident_updated = res_updated.scalar_one()
+    
+    payload = await format_incident_payload(incident_updated)
+    return payload
+
+@app.get("/vessels/positions")
+async def get_vessels_positions(db=Depends(get_db)):
+    # 1. Get active disrupted MMSIs
+    active_incidents_stmt = (
+        select(Incident)
+        .where(Incident.phase.notin_(["approved", "rejected", "completed"]))
+        .options(selectinload(Incident.event))
+    )
+    result = await db.execute(active_incidents_stmt)
+    active_incidents = result.scalars().all()
+    active_mmsis = {inc.event.mmsi for inc in active_incidents if inc.event}
+    
+    # 2. Get latest vessel positions
+    vessels_stmt = select(Vessel).where(Vessel.last_lat.isnot(None), Vessel.last_lon.isnot(None))
+    result = await db.execute(vessels_stmt)
+    vessels = result.scalars().all()
+    
+    positions = [
+        {
+            "mmsi": v.mmsi,
+            "name": v.name or f"MMSI {v.mmsi}",
+            "lat": v.last_lat,
+            "lon": v.last_lon,
+            "sog": v.last_sog or 0.0,
+            "cog": v.last_cog or 0.0,
+            "type": v.type or "Cargo",
+            "destination": v.destination or "",
+            "nav_status": v.last_nav_status or "unknown",
+            "is_disrupted": v.mmsi in active_mmsis
+        }
+        for v in vessels
+    ]
+
+    # Expose anchorages from ports.py + Honolulu Hawaii anchorage
+    anchorages = []
+    for port in PORTS:
+        anchorages.append({
+            "port_code": port.code,
+            "port_name": port.name,
+            "polygon": port.anchorage
+        })
+        
+    # Add Honolulu Hawaii anchorage (simulation fallback)
+    anchorages.append({
+        "port_code": "honolulu",
+        "port_name": "Honolulu Hawaii",
+        "polygon": [
+            [21.315, -157.920],
+            [21.315, -157.850],
+            [21.270, -157.850],
+            [21.270, -157.920]
+        ]
+    })
+    
+    return {
+        "vessels": positions,
+        "anchorages": anchorages
+    }
+
+@app.get("/ports/geo")
+async def get_ports_geo():
+    return [
+        {
+            "code": p.code,
+            "name": p.name,
+            "bbox": p.bbox,
+            "anchorage": p.anchorage
+        }
+        for p in PORTS
+    ]

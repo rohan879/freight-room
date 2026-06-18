@@ -7,13 +7,15 @@ This document details the model routing structure used by Freight-Room agents an
 
 ## The Model Mapping
 
-| Agent Role | Model ID | Provider | Rationale for Selection |
-|---|---|---|---|
-| **Logistics Agent** | `gpt-4o` | AI/ML API | Requires high-quality planning, complex reasoning, and structured output parsing to manage vessel schedules. |
-| **Finance Agent** | `mistral-nemo` | AI/ML API | Highly cost-effective, modern 12B model optimized for structured text tasks and basic numeric logic needed for demurrage and tariff estimates. |
-| **Carrier Agent** | `claude-sonnet-4-6` | AI/ML API | State-of-the-art conversational capabilities and negotiation logic required to resolve dispute resolutions with port operators. |
-| **Dissent / Adversary Agent** | `google/gemma-3-4b-it` | AI/ML API | A distinct, lightweight open-weights model serving as a genuine adversary to challenge logistics assumptions and simulate edge cases. |
-| **Event-Severity Classifier** | `Qwen2.5-1.5B-Instruct` | Featherless | Specialist OSS agent deployed on low-latency serverless infrastructure to parse raw logs and return event severity (0.0 - 1.0) and entities. |
+| Agent Role | Model ID | Provider | Framework | Rationale for Selection |
+|---|---|---|---|---|
+| **Logistics Agent** | `gpt-4o` | AI/ML API | LangGraph | Requires high-quality planning, complex reasoning, and structured output parsing to manage vessel schedules. |
+| **Finance Agent** | `mistral-nemo` | AI/ML API | PydanticAI | Highly cost-effective, modern 12B model optimized for structured text tasks and basic numeric logic needed for demurrage and tariff estimates. |
+| **Carrier Agent** | `claude-sonnet-4-6` | AI/ML API | PydanticAI | State-of-the-art conversational capabilities and negotiation logic required to resolve dispute resolutions with port operators. |
+| **Dissent / Adversary Agent** | `google/gemma-3-4b-it` | AI/ML API | PydanticAI | A distinct, lightweight open-weights model serving as a genuine adversary to challenge logistics assumptions and simulate edge cases. |
+| **Procurement Agent** | `gpt-4o` | AI/ML API | **CrewAI** | Requires strong multi-step reasoning to evaluate alternative supplier networks, cargo substitutions, and partial-release logistics plans. CrewAI's task-role structure is a natural fit for a specialist sourcing role. |
+| **Customer-Impact Agent** | `gpt-4o-mini` | AI/ML API | PydanticAI | Fast, cost-efficient model for generating structured SLA impact assessments and concise stakeholder comms drafts — tasks that don't need frontier capability. |
+| **Event-Severity Classifier** | `Qwen2.5-1.5B-Instruct` | Featherless | Standalone | Specialist OSS agent deployed on low-latency serverless infrastructure to parse raw logs and return event severity (0.0 - 1.0) and entities. |
 
 ---
 
