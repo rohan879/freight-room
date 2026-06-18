@@ -1,209 +1,204 @@
-import os
+from __future__ import annotations
+
+import re
+from decimal import Decimal
+from typing import Any
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from models import TariffRate
 
-# Real published fallback tariffs (Maersk & Hapag-Lloyd)
-# Source: Maersk US D&D Tariff (effective 2026-01-01), Hapag-Lloyd US D&D Tariff
-FALLBACK_TARIFFS = {
-    "maersk": {
-        "dry": {
-            "free_days": 5,
-            "tiers": [
-                {"max_days": 10, "rate": 150.0},
-                {"max_days": None, "rate": 250.0}
-            ],
-            "source_url": "https://www.maersk.com/local-information/united-states/demurrage-and-detention"
-        },
-        "reefer": {
-            "free_days": 3,
-            "tiers": [
-                {"max_days": 7, "rate": 300.0},
-                {"max_days": None, "rate": 450.0}
-            ],
-            "source_url": "https://www.maersk.com/local-information/united-states/demurrage-and-detention"
-        }
-    },
-    "hapag-lloyd": {
-        "dry": {
-            "free_days": 5,
-            "tiers": [
-                {"max_days": 10, "rate": 160.0},
-                {"max_days": None, "rate": 260.0}
-            ],
-            "source_url": "https://www.hapag-lloyd.com/en/online-local-info/cargo-services/demurrage-detention.html"
-        },
-        "reefer": {
-            "free_days": 3,
-            "tiers": [
-                {"max_days": 7, "rate": 320.0},
-                {"max_days": None, "rate": 470.0}
-            ],
-            "source_url": "https://www.hapag-lloyd.com/en/online-local-info/cargo-services/demurrage-detention.html"
-        }
+
+def normalize_text(value: str | None) -> str:
+    return re.sub(r"\s+", " ", value or "").strip().lower()
+
+
+def normalize_equipment(value: str | None) -> str:
+    text = normalize_text(value)
+    if "reefer" in text or "refrigerated" in text:
+        return "reefer"
+    if "dry" in text or "standard" in text or "container" in text:
+        return "dry"
+    return text
+
+
+def parse_tier_start(tier: str | None, free_days: int) -> int:
+    text = normalize_text(tier)
+    if not text:
+        return free_days + 1
+
+    match = re.search(r"(\d+)", text)
+    if match:
+        return int(match.group(1))
+
+    return free_days + 1
+
+
+def parse_tier_end(tier: str | None) -> int | None:
+    text = normalize_text(tier)
+    if not text or "+" in text or "onward" in text or "thereafter" in text:
+        return None
+
+    numbers = [int(n) for n in re.findall(r"\d+", text)]
+    if len(numbers) >= 2:
+        return numbers[1]
+    if len(numbers) == 1:
+        return numbers[0]
+    return None
+
+
+def match_score(rate: TariffRate, carrier: str, port: str, equipment: str) -> int:
+    carrier_key = normalize_text(carrier)
+    port_key = normalize_text(port)
+    equipment_key = normalize_equipment(equipment)
+
+    score = 0
+    rate_carrier = normalize_text(rate.carrier)
+    rate_port = normalize_text(rate.port)
+    rate_equipment = normalize_equipment(rate.equipment)
+
+    if carrier_key and (carrier_key in rate_carrier or rate_carrier in carrier_key):
+        score += 4
+    if port_key and (port_key in rate_port or rate_port in port_key):
+        score += 3
+    if equipment_key and equipment_key == rate_equipment:
+        score += 2
+    return score
+
+
+def build_unavailable_response(carrier: str, port: str, equipment: str, days: float) -> dict[str, Any]:
+    return {
+        "available": False,
+        "amount": None,
+        "per_day": None,
+        "free_days": 0,
+        "chargeable_days": max(0.0, float(days)),
+        "tier_breakdown": [],
+        "source_url": None,
+        "basis": (
+            "No cited tariff_rates row matched "
+            f"carrier={carrier!r}, port={port!r}, equipment={equipment!r}; no cost was inferred."
+        ),
     }
-}
+
+
+async def find_tariff_rates(
+    session: AsyncSession,
+    carrier: str,
+    port: str,
+    equipment: str,
+) -> list[TariffRate]:
+    equipment_key = normalize_equipment(equipment)
+    stmt = select(TariffRate).where(
+        TariffRate.carrier.ilike(f"%{carrier}%"),
+        TariffRate.equipment.ilike(f"%{equipment_key}%"),
+    )
+
+    if port:
+        stmt = stmt.where(TariffRate.port.ilike(f"%{port}%"))
+
+    result = await session.execute(stmt)
+    rates = list(result.scalars().all())
+
+    if not rates and port:
+        fallback_stmt = select(TariffRate).where(
+            TariffRate.carrier.ilike(f"%{carrier}%"),
+            TariffRate.equipment.ilike(f"%{equipment_key}%"),
+        )
+        result = await session.execute(fallback_stmt)
+        rates = list(result.scalars().all())
+
+    return sorted(
+        rates,
+        key=lambda rate: (
+            -match_score(rate, carrier, port, equipment),
+            parse_tier_start(rate.tier, rate.free_days),
+            float(rate.per_day_rate),
+        ),
+    )
+
+
+def calculate_tiered_amount(rates: list[TariffRate], days: float) -> dict[str, Any]:
+    first = rates[0]
+    free_days = first.free_days
+    chargeable_days = max(0.0, float(days) - free_days)
+    whole_chargeable_days = int(chargeable_days)
+
+    amount = Decimal("0")
+    per_day: float | None = None
+    tier_breakdown: list[dict[str, Any]] = []
+
+    ordered_rates = sorted(rates, key=lambda rate: parse_tier_start(rate.tier, free_days))
+    for rate in ordered_rates:
+        tier_start = parse_tier_start(rate.tier, free_days)
+        tier_end = parse_tier_end(rate.tier)
+        bill_start = max(tier_start, free_days + 1)
+        bill_end = tier_end if tier_end is not None else free_days + whole_chargeable_days
+        if bill_end < bill_start:
+            continue
+
+        billed_days = max(0, min(bill_end, free_days + whole_chargeable_days) - bill_start + 1)
+        if billed_days == 0:
+            continue
+
+        rate_amount = Decimal(str(rate.per_day_rate))
+        subtotal = rate_amount * billed_days
+        amount += subtotal
+        per_day = float(rate_amount)
+        tier_breakdown.append(
+            {
+                "range": rate.tier or f"{bill_start}+",
+                "days": billed_days,
+                "rate": float(rate_amount),
+                "subtotal": float(subtotal),
+            }
+        )
+
+    if chargeable_days > whole_chargeable_days and ordered_rates:
+        last_rate = ordered_rates[-1]
+        fractional_days = chargeable_days - whole_chargeable_days
+        rate_amount = Decimal(str(last_rate.per_day_rate))
+        subtotal = rate_amount * Decimal(str(fractional_days))
+        amount += subtotal
+        per_day = float(rate_amount)
+        tier_breakdown.append(
+            {
+                "range": last_rate.tier or f"{free_days + whole_chargeable_days + 1}+",
+                "days": fractional_days,
+                "rate": float(rate_amount),
+                "subtotal": float(subtotal),
+            }
+        )
+
+    return {
+        "amount": float(amount),
+        "per_day": per_day or float(ordered_rates[0].per_day_rate),
+        "free_days": free_days,
+        "chargeable_days": chargeable_days,
+        "tier_breakdown": tier_breakdown,
+        "source_url": first.source_url,
+        "basis": (
+            f"Calculated from {len(ordered_rates)} cited tariff_rates row(s) for "
+            f"{first.carrier} / {first.port} / {first.equipment}."
+        ),
+    }
+
 
 async def compute_dd_exposure(
     session: AsyncSession | None,
     carrier: str,
     port: str,
     equipment: str,
-    days: int
-) -> dict:
-    """
-    Computes D&D cost exposure based on carrier, port, equipment type, and delay days.
-    
-    First queries TariffRate DB. If empty or carrier not found, falls back to 
-    real published Maersk/Hapag-Lloyd static tariffs.
-    
-    Returns:
-        dict: {
-            "amount": float,          # Total accumulated cost
-            "per_day": float,         # Rate at the current tier
-            "free_days": int,         # Number of free days
-            "tier_breakdown": list,   # Billed days and rates per tier
-            "source_url": str         # Tariff source URL
-        }
-    """
-    carrier_key = carrier.lower() if carrier else ""
-    equip_key = "reefer" if "reefer" in (equipment or "").lower() else "dry"
-    
-    # 1. Try DB query first
-    if session:
-        try:
-            stmt = select(TariffRate).where(
-                TariffRate.carrier.ilike(f"%{carrier}%"),
-                TariffRate.equipment.ilike(f"%{equip_key}%")
-            )
-            res = await session.execute(stmt)
-            db_rates = res.scalars().all()
-            if db_rates:
-                # Sort rates by per_day_rate to construct tiers
-                sorted_rates = sorted(db_rates, key=lambda x: x.per_day_rate)
-                free_days = sorted_rates[0].free_days
-                source_url = sorted_rates[0].source_url
-                
-                chargeable_days = max(0, days - free_days)
-                amount = 0.0
-                tier_breakdown = []
-                per_day = 0.0
-                
-                # If only 1 flat rate exists after free days
-                if len(sorted_rates) == 1:
-                    rate = float(sorted_rates[0].per_day_rate)
-                    amount = chargeable_days * rate
-                    tier_breakdown.append({
-                        "range": f"{free_days + 1}+",
-                        "days": chargeable_days,
-                        "rate": rate,
-                        "subtotal": amount
-                    })
-                    per_day = rate
-                else:
-                    # Handle basic tiered DB structures
-                    remaining = chargeable_days
-                    current_day = 1
-                    for r in sorted_rates:
-                        rate = float(r.per_day_rate)
-                        # Try parsing tier range like "6-10" or "11+"
-                        tier_str = r.tier or ""
-                        if "-" in tier_str:
-                            try:
-                                start, end = map(int, tier_str.split("-"))
-                                tier_days_limit = end - start + 1
-                            except ValueError:
-                                tier_days_limit = 5 # default fallback tier size
-                        else:
-                            tier_days_limit = 999999
-                        
-                        billed_days = min(remaining, tier_days_limit)
-                        if billed_days > 0:
-                            amount += billed_days * rate
-                            tier_breakdown.append({
-                                "range": tier_str or f"{current_day + free_days}+",
-                                "days": billed_days,
-                                "rate": rate,
-                                "subtotal": billed_days * rate
-                            })
-                            remaining -= billed_days
-                            current_day += billed_days
-                            per_day = rate
-                            
-                return {
-                    "amount": amount,
-                    "per_day": per_day,
-                    "free_days": free_days,
-                    "tier_breakdown": tier_breakdown,
-                    "source_url": source_url
-                }
-        except Exception as e:
-            print(f"Error querying TariffRate DB: {e}")
-            
-    # 2. Fall back to static real tariffs
-    carrier_match = None
-    for k in FALLBACK_TARIFFS:
-        if k in carrier_key:
-            carrier_match = k
-            break
-            
-    if not carrier_match:
-        # Default to Maersk as standard benchmark
-        carrier_match = "maersk"
-        
-    tariff = FALLBACK_TARIFFS[carrier_match][equip_key]
-    free_days = tariff["free_days"]
-    source_url = tariff["source_url"]
-    
-    chargeable_days = max(0, days - free_days)
-    amount = 0.0
-    tier_breakdown = []
-    
-    current_day = 1
-    remaining_chargeable = chargeable_days
-    per_day = 0.0
-    
-    for tier in tariff["tiers"]:
-        rate = tier["rate"]
-        max_days = tier["max_days"]
-        
-        if remaining_chargeable <= 0:
-            if per_day == 0.0:
-                per_day = rate
-            continue
-            
-        if max_days is None:
-            # Last tier (unlimited)
-            amount += remaining_chargeable * rate
-            tier_breakdown.append({
-                "range": f"{current_day + free_days}+",
-                "days": remaining_chargeable,
-                "rate": rate,
-                "subtotal": remaining_chargeable * rate
-            })
-            per_day = rate
-            remaining_chargeable = 0
-        else:
-            # Tier with limit
-            tier_days_limit = max_days - free_days - (current_day - 1)
-            tier_days_billed = min(remaining_chargeable, tier_days_limit)
-            
-            if tier_days_billed > 0:
-                amount += tier_days_billed * rate
-                tier_breakdown.append({
-                    "range": f"{current_day + free_days}-{max_days}",
-                    "days": tier_days_billed,
-                    "rate": rate,
-                    "subtotal": tier_days_billed * rate
-                })
-                current_day += tier_days_billed
-                remaining_chargeable -= tier_days_billed
-                per_day = rate
-                
-    return {
-        "amount": amount,
-        "per_day": per_day,
-        "free_days": free_days,
-        "tier_breakdown": tier_breakdown,
-        "source_url": source_url
-    }
+    days: float,
+) -> dict[str, Any]:
+    if session is None:
+        return build_unavailable_response(carrier, port, equipment, days)
+
+    rates = await find_tariff_rates(session, carrier, port, equipment)
+    if not rates:
+        return build_unavailable_response(carrier, port, equipment, days)
+
+    response = calculate_tiered_amount(rates, days)
+    response["available"] = True
+    return response
