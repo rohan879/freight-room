@@ -23,6 +23,7 @@ import asyncio
 import datetime as dt
 import json
 import logging
+import re
 import signal
 from collections import defaultdict
 from pathlib import Path
@@ -87,9 +88,16 @@ def build_subscription() -> dict:
 
 
 def parse_time_utc(value: str | None) -> dt.datetime:
-    """Parse aisstream MetaData.time_utc, e.g. '2026-06-16 00:08:02.4 +0000 UTC'."""
+    """Parse aisstream MetaData.time_utc, e.g. '2026-06-16 00:08:02.695818316 +0000 UTC'.
+
+    aisstream broadcasts nanosecond precision (9 fractional digits); Python's
+    %f only accepts up to 6, so truncate sub-microsecond digits before parsing.
+    Falling back to utcnow() would otherwise collapse every report to ~now and
+    destroy dwell/ETA timing.
+    """
     if value:
         cleaned = value.replace(" UTC", "").strip()
+        cleaned = re.sub(r"(\.\d{6})\d+", r"\1", cleaned)  # ns -> us
         for fmt in ("%Y-%m-%d %H:%M:%S.%f %z", "%Y-%m-%d %H:%M:%S %z"):
             try:
                 return dt.datetime.strptime(cleaned, fmt)

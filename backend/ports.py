@@ -68,12 +68,15 @@ PORTS: list[Port] = [
         code="singapore",
         name="Singapore",
         bbox=[[1.10, 103.55], [1.40, 104.10]],
-        # Eastern Anchorages / Singapore Strait holding area (approx).
+        # Western/Central anchorage belt south of the port, north of the Strait
+        # traffic lanes and south of the terminal quays (~1.26N). Bounds confirmed
+        # against live AIS: vessels at anchor (nav=1, sog~0) observed at
+        # ~1.221-1.228N, 103.798-103.816E (e.g. ALPINE SPIRIT, DING HENG 43).
         anchorage=[
-            [1.270, 103.820],
-            [1.270, 103.980],
-            [1.190, 103.980],
-            [1.190, 103.820],
+            [1.250, 103.760],
+            [1.250, 103.900],
+            [1.190, 103.900],
+            [1.190, 103.760],
         ],
     ),
 ]
