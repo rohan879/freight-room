@@ -233,6 +233,7 @@ class CaptureWriter:
             handle = (CAPTURE_DIR / f"{key}.jsonl").open("a", encoding="utf-8")
             self._handles[key] = handle
         handle.write(json.dumps(raw, separators=(",", ":")) + "\n")
+        handle.flush()  # persist immediately so an interrupted capture isn't lost
 
     def close(self) -> None:
         for handle in self._handles.values():

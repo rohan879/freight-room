@@ -418,7 +418,15 @@ async def get_vessels_positions(db=Depends(get_db)):
     result = await db.execute(active_incidents_stmt)
     active_incidents = result.scalars().all()
     active_mmsis = {inc.event.mmsi for inc in active_incidents if inc.event}
-    
+
+    # Also mark vessels with a recent DisruptionEvent: detection fires before the
+    # Sentinel opens an Incident, so the map should highlight the disrupted vessel
+    # the moment the detector triggers (this is the raw AIS disruption signal).
+    recent_cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)
+    de_stmt = select(DisruptionEvent.mmsi).where(DisruptionEvent.detected_at >= recent_cutoff)
+    de_res = await db.execute(de_stmt)
+    active_mmsis |= {row[0] for row in de_res}
+
     # 2. Get latest vessel positions
     vessels_stmt = select(Vessel).where(Vessel.last_lat.isnot(None), Vessel.last_lon.isnot(None))
     result = await db.execute(vessels_stmt)
