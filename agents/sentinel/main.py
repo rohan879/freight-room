@@ -2,6 +2,8 @@ import os
 import sys
 import json
 import asyncio
+from datetime import datetime, timezone
+
 from dotenv import load_dotenv
 
 # Reconfigure stdout/stderr to UTF-8 to prevent Unicode/charmap encoding issues on Windows
@@ -29,6 +31,7 @@ if aiml_key and not os.getenv("OPENAI_API_KEY"):
 from sqlalchemy import select  # noqa: E402
 from database import SessionLocal  # noqa: E402
 from redis_client import get_redis_client  # noqa: E402
+from events import publish_room_event  # noqa: E402
 from affected_party_resolver import resolve_affected_parties  # noqa: E402
 from models import Incident, Participant, AffectedParty, RecoveryOption  # noqa: E402
 
@@ -96,14 +99,21 @@ async def handle_message_callback(event, sentinel_agent, redis_client):
                     print(f"Persisted RecoveryOption #{option_row.id} in DB.")
                     
                     # Publish option_added event to Redis
-                    await redis_client.publish("room_events", json.dumps({
-                        "kind": "option_added",
-                        "room_id": room_id,
-                        "option_id": option_row.id,
-                        "proposer": option_row.proposer,
-                        "type": option_row.type,
-                        "cost_delta": float(option_row.cost_delta) if option_row.cost_delta else None
-                    }))
+                    await publish_room_event(
+                        kind="option_added",
+                        room_id=room_id,
+                        ts=datetime.now(timezone.utc),
+                        payload={
+                            "option_id": option_row.id,
+                            "proposer": option_row.proposer,
+                            "type": option_row.type,
+                            "feasibility": option_row.feasibility,
+                            "eta_delta_hours": option_row.eta_delta_hours,
+                            "cost_delta": float(option_row.cost_delta) if option_row.cost_delta else None,
+                            "rationale": option_row.rationale
+                        },
+                        redis_client=redis_client
+                    )
                     
         # 2. Check if Sentinel is @mentioned to drive the phase change back to sentinel
         sentinel_handle = sentinel_info["handle"]
@@ -119,11 +129,16 @@ async def handle_message_callback(event, sentinel_agent, redis_client):
                     print(f"Advanced Incident #{incident.id} phase to options_collected.")
                     
                     # Publish phase_change event
-                    await redis_client.publish("room_events", json.dumps({
-                        "kind": "phase_change",
-                        "room_id": room_id,
-                        "phase": "options_collected"
-                    }))
+                    await publish_room_event(
+                        kind="phase_change",
+                        room_id=room_id,
+                        ts=datetime.now(timezone.utc),
+                        payload={
+                            "old_phase": "negotiating",
+                            "new_phase": "options_collected"
+                        },
+                        redis_client=redis_client
+                    )
                     
                     # Post confirmation message
                     confirm_text = "Sentinel-spike has collected all recovery options. Advancing to evaluation phase."
@@ -228,22 +243,34 @@ async def listen_disruptions(sentinel_agent, redis_client):
                         print("Recruited all agents and inserted Participant rows.")
                         
                         # 6. Publish room_created and agent_recruited events to Redis room_events
-                        await redis_client.publish("room_events", json.dumps({
-                            "kind": "room_created",
-                            "room_id": room_id,
-                            "vessel": vessel,
-                            "port": port
-                        }))
+                        await publish_room_event(
+                            kind="room_created",
+                            room_id=room_id,
+                            ts=datetime.now(timezone.utc),
+                            payload={
+                                "incident_id": incident.id,
+                                "vessel": vessel,
+                                "port": port,
+                                "detected_at": incident.created_at.isoformat() if incident.created_at else datetime.now(timezone.utc).isoformat()
+                            },
+                            redis_client=redis_client
+                        )
                         
                         for role in recruits:
                             peer = registry.participant(role)
                             if peer["id"]:
-                                await redis_client.publish("room_events", json.dumps({
-                                    "kind": "agent_recruited",
-                                    "room_id": room_id,
-                                    "role": role,
-                                    "agent_id": peer["id"]
-                                }))
+                                await publish_room_event(
+                                    kind="agent_recruited",
+                                    room_id=room_id,
+                                    ts=datetime.now(timezone.utc),
+                                    payload={
+                                        "agent_id": peer["id"],
+                                        "role": role,
+                                        "framework": "LangGraph" if role == "logistics" else ("PydanticAI" if role == "carrier" else "AI/ML API"),
+                                        "status": "active"
+                                    },
+                                    redis_client=redis_client
+                                )
                                 
                         # 7. Seed context and mention Logistics (Agent 1 in the handoff chain)
                         logistics_peer = registry.participant("logistics")
@@ -283,11 +310,16 @@ async def listen_disruptions(sentinel_agent, redis_client):
                         incident.phase = "negotiating"
                         await session.commit()
                         
-                        await redis_client.publish("room_events", json.dumps({
-                            "kind": "phase_change",
-                            "room_id": room_id,
-                            "phase": "negotiating"
-                        }))
+                        await publish_room_event(
+                            kind="phase_change",
+                            room_id=room_id,
+                            ts=datetime.now(timezone.utc),
+                            payload={
+                                "old_phase": "detected",
+                                "new_phase": "negotiating"
+                            },
+                            redis_client=redis_client
+                        )
                         print("Room seeded and handoff driven to Logistics.")
                         
                 except Exception as ex:
