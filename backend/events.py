@@ -92,6 +92,17 @@ async def publish_room_event(
     payload: Dict[str, Any],
     redis_client=None
 ) -> None:
+    """
+    Publish a structured room event to the Redis 'room_events' channel.
+    
+    Expected payload structures by kind (Contract B):
+    - 'room_created': { 'incident_id': int/str, 'vessel': str, 'port': str, 'detected_at': str }
+    - 'agent_recruited': { 'agent_id': str, 'role': str, 'framework': str, 'status': str }
+    - 'message': { 'sender': str, 'text': str }
+    - 'option_added': { 'option_id': int/str, 'proposer': str, 'type': str, 'feasibility': str, 'eta_delta_hours': float, 'cost_delta': float, 'rationale': str }
+    - 'phase_change': { 'old_phase': str, 'new_phase': str }
+    - 'decision': { 'action': str, 'actor': str, 'reason': str, 'option_id': int/str | None }
+    """
     if isinstance(ts, datetime):
         ts_str = ts.isoformat()
     else:
