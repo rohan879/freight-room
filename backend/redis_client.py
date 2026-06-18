@@ -15,6 +15,8 @@ def get_redis_client():
         settings.REDIS_URL,
         decode_responses=True,
         ssl_cert_reqs=None,
-        health_check_interval=30
+        health_check_interval=30,
+        socket_connect_timeout=15.0,
+        socket_timeout=15.0
     )
 
