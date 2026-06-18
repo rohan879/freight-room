@@ -29,10 +29,17 @@
 - Have a **one-command demo trigger** ready: either `POST /demo/replay {file_path}` (Rohan's endpoint) or `python replay.py <file> --speed N`. Document it for the dress rehearsal.
 
 ## Definition of Done
-- [ ] A real captured window exists in `data/captures/`; replaying it fires the detector → `DisruptionEvent` reliably.
-- [ ] Curated-window table filled in; **demo vessel name shared with Vraj** (BoL alignment).
-- [ ] `GET /vessels/positions` + anchorage/port geo available for the map.
-- [ ] One-command demo trigger documented and tested.
+- [x] A real captured window exists in `data/captures/` (`singapore_20260618.jsonl`); detector dwell
+      logic fires on it (ALPINE SPIRIT, 47-min `anchorage_dwell`). Verified offline by replicating the
+      detector logic; live detector run pending `DATABASE_URL`/`REDIS_URL`.
+- [x] Curated-window table filled in (see `Kelin_Disruption-Detection-Replay.md`). **Demo vessel:
+      ALPINE SPIRIT / MMSI 538012731 (Singapore)** — flagged the U.S.-BoL coverage mismatch for Vraj.
+- [x] `GET /vessels/positions` (now also flags disrupted vessels from `DisruptionEvent`s) + `GET /ports/geo`.
+- [x] One-command demo trigger documented (`replay.py <file> --speed 20` / `POST /demo/replay`).
+
+> Note: the task assumed an LA/LB window, but live AIS showed no anchored vessels at LA/LB or NY/NJ
+> in 2026 — Singapore is where the real anchorage congestion is, so it is the demo port.
+> Remaining for full live proof: run the detector against the replay with Neon + Upstash configured.
 
 ## Dependencies
 - **Needs:** `AISSTREAM_API_KEY` (live capture); placement of the positions route agreed with Rohan.

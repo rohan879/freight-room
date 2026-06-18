@@ -71,19 +71,39 @@ After insert, `redis.publish("disruptions", json.dumps({event_id, mmsi, vessel, 
 - Offline-verified: source propagation, replay re-streaming (skips garbage, refuses empty file),
   and the `disruptions` publish shape.
 
-### Curated demo replay window — TODO (blocked on a live capture)
-Replay is ready, but a *curated real window* needs `ais_ingestion.py` to have run live against
-aisstream (needs `AISSTREAM_API_KEY`) long enough to capture a real LA/LB anchorage dwell. Once a
-capture exists, fill in and commit nothing fake — just document:
+### Curated demo replay window (captured from live aisstream, 2026-06-18)
+
+Captured live with `python ais_ingestion.py --no-db`. **LA/LB and NY/NJ had no
+vessels at anchor** in the captured windows (congestion eased by 2026), so the
+real, reproducible anchorage dwell is at **Singapore** — that is the demo port.
 
 | Field | Value |
 |---|---|
-| Capture file | `data/captures/la_lb_<date>.jsonl` *(TBD)* |
-| Vessel (MMSI / name) | *TBD from capture* |
-| Port | Los Angeles / Long Beach |
-| Window (UTC) | *start–end TBD* |
-| Expected trigger | `anchorage_dwell` ≥ 45 min at San Pedro Bay anchorage |
-| Re-run | `python replay.py ../data/captures/la_lb_<date>.jsonl --speed 20` |
+| Capture file | `data/captures/singapore_20260618.jsonl` (886 msgs; gitignored) |
+| **Demo vessel** | **ALPINE SPIRIT**, MMSI **538012731** (at anchor, `nav=1`) |
+| Backup vessel | HIGH ADVENTURER, MMSI 636022286 (also 47-min dwell) |
+| Port | Singapore (Western/Central anchorage belt) |
+| Window (UTC) | 21:12 → 22:00 (≈47 min continuous at anchor, `sog≈0`) |
+| Expected trigger | `anchorage_dwell` at default `DWELL_THRESHOLD_MINUTES=45` |
+| Re-run | `python replay.py ../data/captures/singapore_20260618.jsonl --speed 20` |
+
+Verified by replicating the detector's dwell logic over the capture: ALPINE
+SPIRIT and HIGH ADVENTURER both produce a 47-min continuous in-anchorage,
+`sog<0.5` run → `anchorage_dwell` event (basis cites the real anchor time).
+
+> ⚠️ **For Vraj (BoL alignment):** the demo vessel is Singapore-anchored. The
+> affected-party resolver uses **U.S. CBP** bills of lading, which only cover
+> **U.S.-inbound** voyages — so it will not return importers for a Singapore
+> vessel. Decide as a team: accept degraded/empty affected-parties for the
+> Singapore demo, source non-U.S. BoL for this vessel/lane, or capture a future
+> LA/LB window during a congested period. (LA/LB had zero anchored ships today.)
+
+### One-command demo trigger
+- Direct: `python replay.py ../data/captures/singapore_20260618.jsonl --speed 20`
+  (writes `position_reports` with `source='replay'`; the detector loop then fires).
+- Via API: `POST /demo/replay {"file_path": "../data/captures/singapore_20260618.jsonl", "speed": 20}`.
+- Both require `DATABASE_URL` (detector reads `position_reports`) and `REDIS_URL`
+  (publish to `disruptions`) in `.env`. The detector runs via `make run-detector`.
 
 ## Dependencies
 - **Needs:** Redis URL/client (Rohan); `classify_event()` (Chaitanya); schema (already in `models.py`).
