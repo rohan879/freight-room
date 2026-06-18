@@ -65,8 +65,8 @@ async def process_logistics_option(room_id: str, content: str):
         print("[Finance Agent] Message did not contain a valid RecoveryOptionMsg JSON block. Ignoring.")
         return
         
-    if opt_msg.proposer != "logistics":
-        print(f"[Finance Agent] Ignoring option from non-logistics proposer: {opt_msg.proposer}")
+    if opt_msg.proposer not in ["logistics", "procurement"]:
+        print(f"[Finance Agent] Ignoring option from non-logistics/procurement proposer: {opt_msg.proposer}")
         return
         
     print(f"[Finance Agent] Extracted option of type: {opt_msg.type}, ETA delta: {opt_msg.eta_delta_hours} hours")
@@ -186,7 +186,7 @@ Respond ONLY with a JSON object in this format:
         if incident:
             opt_row_stmt = select(RecoveryOption).where(
                 RecoveryOption.room_id == incident.id,
-                RecoveryOption.proposer == "logistics",
+                RecoveryOption.proposer == opt_msg.proposer,
                 RecoveryOption.type == opt_msg.type
             ).order_by(RecoveryOption.created_at.desc()).limit(1)
             opt_row_res = await session.execute(opt_row_stmt)
@@ -197,7 +197,7 @@ Respond ONLY with a JSON object in this format:
                 await session.commit()
                 print(f"[Finance Agent] Updated RecoveryOption in DB: {opt_row.id} with cost_delta={cost_delta}")
             else:
-                print(f"[Finance Agent] WARNING: RecoveryOption for room {room_id} and type {opt_msg.type} not found in DB.")
+                print(f"[Finance Agent] WARNING: RecoveryOption for room {room_id}, proposer={opt_msg.proposer}, type={opt_msg.type} not found in DB.")
                 
     # 5. Format and post response back to room
     annotated_opt = protocol.RecoveryOptionMsg(
