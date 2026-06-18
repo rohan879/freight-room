@@ -22,7 +22,9 @@ if aiml_key and not os.getenv("OPENAI_API_KEY"):
     print("[Carrier] Configured Pydantic AI to use AIMLAPI endpoint as OpenAI fallback.")
 
 from database import SessionLocal
-from models import Incident, RecoveryOption, DisruptionEvent, Vessel, BolRecord, TariffRate
+from models import Incident, RecoveryOption, DisruptionEvent, Vessel, BolRecord
+from cost import compute_dd_exposure
+from fmc_rules import fmc_dispute_facts_text
 from sqlalchemy import select
 
 from band_lib import BandAgent, client_for
@@ -53,8 +55,11 @@ async def run_carrier_decision(room_id: str, message_content: str):
     print(f"[Carrier Flow] Running decision for room: {room_id}")
     
     # 1. Resolve room context (carrier name, port name, and tariffs)
-    carrier_name = "NYK"
-    port_name = "Honolulu, Hawaii"
+    carrier_name = ""
+    port_name = ""
+    equipment_type = "dry"
+    tariff_cost = None
+    tariff_info = "No published tariff on file for this carrier/port/equipment combination; no cost was inferred."
     
     async with SessionLocal() as session:
         stmt = select(Incident).where(Incident.band_room_id == room_id)
@@ -75,30 +80,33 @@ async def run_carrier_decision(room_id: str, message_content: str):
                     bol = bol_res.scalar_one_or_none()
                     if bol:
                         carrier_name = bol.carrier or carrier_name
+                        if bol.cargo_desc and any(word in bol.cargo_desc.lower() for word in ["reefer", "refrigerated", "temperature"]):
+                            equipment_type = "reefer"
 
-        # Query TariffRate table
-        tariff_stmt = select(TariffRate).where(
-            TariffRate.carrier.ilike(f"%{carrier_name}%"),
-            TariffRate.port.ilike(f"%{port_name}%")
-        )
-        tariff_res = await session.execute(tariff_stmt)
-        tariffs = tariff_res.scalars().all()
-        
-        tariff_info = ""
-        if tariffs:
-            tariff_info = "\n".join([
-                f"- Equipment: {t.equipment}, Free Days: {t.free_days}, Rate/Day: ${t.per_day_rate} (Source: {t.source_url})"
-                for t in tariffs
-            ])
-            
-        if not tariff_info:
-            # Fallback to realistic Maersk/NYK tariff terms
-            tariff_info = (
-                f"- Equipment: Dry 20/40ft, Free Days: 5, Rate/Day: $150 (Source: https://www.maersk.com/local-information/united-states/import)\n"
-                f"- Equipment: Reefer 20/40ft, Free Days: 3, Rate/Day: $350 (Source: https://www.maersk.com/local-information/united-states/import)"
-            )
+        if carrier_name and port_name:
+            tariff_cost = await compute_dd_exposure(session, carrier_name, port_name, equipment_type, days=7)
+            if tariff_cost.get("available"):
+                tiers = "; ".join(
+                    f"{tier['range']}: {tier['days']} day(s) at ${tier['rate']}/day"
+                    for tier in tariff_cost["tier_breakdown"]
+                ) or "within free time"
+                tariff_info = (
+                    f"Carrier={carrier_name}; Port={port_name}; Equipment={equipment_type}; "
+                    f"Free days={tariff_cost['free_days']}; Seven-day exposure=${tariff_cost['amount']:.2f}; "
+                    f"Current meter=${tariff_cost['per_day']:.2f}/day; Tier breakdown={tiers}; "
+                    f"Source={tariff_cost['source_url']}; Basis={tariff_cost['basis']}"
+                )
+            else:
+                tariff_info = f"{tariff_cost['basis']} Source: no cited tariff source matched."
+        else:
+            missing = []
+            if not carrier_name:
+                missing.append("carrier")
+            if not port_name:
+                missing.append("port")
+            tariff_info = f"Missing {' and '.join(missing)} context; no tariff cost was inferred."
 
-    print(f"[Carrier Flow] Resolved Carrier: {carrier_name}, Port: {port_name}")
+    print(f"[Carrier Flow] Resolved Carrier: {carrier_name or 'unknown'}, Port: {port_name or 'unknown'}")
     
     # 2. Pull message history from Band room for context
     history_logs = []
@@ -122,20 +130,32 @@ The Freight-Room has detected a disruption at port '{port_name}'.
 Active Demurrage / Detention Tariff Terms:
 {tariff_info}
 
+FMC Detention/Demurrage Dispute Facts:
+{fmc_dispute_facts_text()}
+
 Here is the conversation history in the room:
 {room_history_text}
 
 Logistics has proposed recovery options. As the Carrier:
 1. Formulate a structured counter-position.
 2. Select one of the logistics option types that is most feasible/acceptable for the carrier (or suggest a modified hold/reroute/expedite/transship).
-3. Determine carrier feasibility (e.g. High, Medium, Low), eta_delta_hours, and carrier's proposed cost_delta (e.g. a charge or waiver amount under the tariff).
-4. Provide risk details and a clear rationale referencing the specific tariff terms and free days.
+3. Determine carrier feasibility (e.g. High, Medium, Low), eta_delta_hours, and carrier's proposed cost_delta only if the tariff terms above include a cited available tariff amount.
+4. If no cited tariff is on file, set cost_delta to null and state that no published tariff is on file for this lane.
+5. Provide risk details and a clear rationale referencing the specific tariff/free-time terms when available, plus the FMC dispute facts.
 
-Ground your response in real tariff rules (e.g., free days, per-day rates, or port constraints).
+Ground your response only in the provided tariff rows and FMC facts. Do not invent carrier names, free days, per-day rates, or waiver amounts.
 """
     print(f"[Carrier Flow] Invoking PydanticAI model...")
     result = await pydantic_agent.run(prompt)
     print(f"[Carrier Flow] Model returned counter-position: {result.output}")
+    if not tariff_cost or not tariff_cost.get("available"):
+        result.output.cost_delta = None
+        result.output.rationale = (
+            f"{result.output.rationale}\n\n"
+            f"No published tariff on file matched carrier={carrier_name or 'unknown'}, "
+            f"port={port_name or 'unknown'}, equipment={equipment_type}; no tariff amount was inferred. "
+            "Carrier position is grounded in FMC billing/dispute rules instead."
+        ).strip()
     
     # 4. DB Persistence
     async with SessionLocal() as session:
@@ -152,7 +172,9 @@ Ground your response in real tariff rules (e.g., free days, per-day rates, or po
                 eta_delta_hours=result.output.eta_delta_hours,
                 cost_delta=result.output.cost_delta,
                 risk=result.output.risk,
-                rationale=result.output.rationale
+                rationale=result.output.rationale,
+                source="published_tariff" if tariff_cost and tariff_cost.get("available") else "fmc_rule",
+                basis=tariff_info,
             )
             session.add(option_row)
             await session.commit()
