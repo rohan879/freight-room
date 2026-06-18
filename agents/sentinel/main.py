@@ -58,12 +58,16 @@ async def simulate_evaluation_pipeline(incident_id, room_id, sentinel_agent, red
                 print(f"[Sentinel Pipeline] Advanced Incident #{incident_id} to evaluating.")
                 
                 # Publish phase_change event using publish_room_event
-                from datetime import datetime
+                from datetime import datetime, timezone
                 await publish_room_event(
                     kind="phase_change",
                     room_id=room_id,
-                    ts=datetime.utcnow().isoformat(),
-                    payload={"phase": "evaluating"},
+                    ts=datetime.now(timezone.utc),
+                    payload={
+                        "phase": "evaluating",
+                        "old_phase": "options_collected",
+                        "new_phase": "evaluating"
+                    },
                     redis_client=redis_client
                 )
                 
@@ -120,12 +124,16 @@ async def simulate_evaluation_pipeline(incident_id, room_id, sentinel_agent, red
                 )
                 
                 # Publish phase_change event using publish_room_event
-                from datetime import datetime
+                from datetime import datetime, timezone
                 await publish_room_event(
                     kind="phase_change",
                     room_id=room_id,
-                    ts=datetime.utcnow().isoformat(),
-                    payload={"phase": "awaiting_approval"},
+                    ts=datetime.now(timezone.utc),
+                    payload={
+                        "phase": "awaiting_approval",
+                        "old_phase": "evaluating",
+                        "new_phase": "awaiting_approval"
+                    },
                     redis_client=redis_client
                 )
                 
@@ -157,7 +165,7 @@ async def handle_message_callback(event, sentinel_agent, redis_client):
             
         # Resolve sender role
         sender_role = "Agent"
-        for role in ["sentinel", "logistics", "carrier", "finance"]:
+        for role in ["sentinel", "logistics", "carrier", "finance", "procurement", "customer_impact"]:
             try:
                 p_info = registry.participant(role)
                 if p_info["id"] == sender_id:
@@ -169,11 +177,11 @@ async def handle_message_callback(event, sentinel_agent, redis_client):
         print(f"📥 [Sentinel Callback] Received message in room {room_id} from {sender_role} ({sender_id}): {content}")
         
         # Publish message to room_events Redis channel so the dashboard displays it
-        from datetime import datetime
+        from datetime import datetime, timezone
         await publish_room_event(
             kind="message",
             room_id=room_id,
-            ts=datetime.utcnow().isoformat(),
+            ts=datetime.now(timezone.utc),
             payload={
                 "sender": sender_role,
                 "text": content
@@ -215,16 +223,19 @@ async def handle_message_callback(event, sentinel_agent, redis_client):
                     print(f"Persisted RecoveryOption #{option_row.id} in DB.")
                     
                     # Publish option_added event using publish_room_event
+                    from datetime import datetime, timezone
                     await publish_room_event(
                         kind="option_added",
                         room_id=room_id,
-                        ts=datetime.utcnow().isoformat(),
+                        ts=datetime.now(timezone.utc),
                         payload={
                             "option_id": option_row.id,
                             "proposer": option_row.proposer,
                             "type": option_row.type,
+                            "feasibility": option_row.feasibility,
+                            "eta_delta_hours": option_row.eta_delta_hours,
                             "cost_delta": float(option_row.cost_delta) if option_row.cost_delta else None,
-                            "eta_delta_hours": option_row.eta_delta_hours
+                            "rationale": option_row.rationale
                         },
                         redis_client=redis_client
                     )
@@ -248,11 +259,16 @@ async def handle_message_callback(event, sentinel_agent, redis_client):
                     print(f"Advanced Incident #{incident.id} phase to options_collected.")
                     
                     # Publish phase_change event using publish_room_event
+                    from datetime import datetime, timezone
                     await publish_room_event(
                         kind="phase_change",
                         room_id=room_id,
-                        ts=datetime.utcnow().isoformat(),
-                        payload={"phase": "options_collected"},
+                        ts=datetime.now(timezone.utc),
+                        payload={
+                            "phase": "options_collected",
+                            "old_phase": "negotiating",
+                            "new_phase": "options_collected"
+                        },
                         redis_client=redis_client
                     )
                     
@@ -330,7 +346,7 @@ async def listen_disruptions(sentinel_agent, _unused_redis_client):
                             await session.commit()
                             print("Saved AffectedParty rows to DB.")
                             
-                            # 5. Recruit recruitable agents (logistics, carrier, finance)
+                            # 5. Recruit recruitable agents (logistics, carrier, finance, procurement, customer_impact)
                             recruits = registry.all_recruitable()
                             recruited_ids = {sentinel_agent.agent_id}
                             for role in recruits:
@@ -351,12 +367,18 @@ async def listen_disruptions(sentinel_agent, _unused_redis_client):
                                     else:
                                         print(f"Agent {role} ({peer_id}) already recruited or is self. Skipping recruitment call.")
                                     
-                                    # Add Participant row (status='active' because of same-account recruitment)
+                                    # Add Participant row (status='active')
                                     p_row = Participant(
                                         room_id=incident.id,
                                         agent_id=peer_id,
                                         role=role,
-                                        framework="LangGraph" if role == "logistics" else ("PydanticAI" if role == "carrier" else "AI/ML API"),
+                                        framework={
+                                            "logistics": "LangGraph",
+                                            "carrier": "PydanticAI",
+                                            "finance": "PydanticAI",
+                                            "procurement": "CrewAI",
+                                            "customer_impact": "PydanticAI",
+                                        }.get(role, "AI/ML API"),
                                         status="active"
                                     )
                                     session.add(p_row)
@@ -364,15 +386,16 @@ async def listen_disruptions(sentinel_agent, _unused_redis_client):
                             print("Recruited all agents and inserted Participant rows.")
                             
                             # 6. Publish room_created and agent_recruited events using publish_room_event
-                            from datetime import datetime
+                            from datetime import datetime, timezone
                             await publish_room_event(
                                 kind="room_created",
                                 room_id=room_id,
-                                ts=datetime.utcnow().isoformat(),
+                                ts=datetime.now(timezone.utc),
                                 payload={
                                     "incident_id": incident.id,
                                     "vessel": vessel,
-                                    "port": port
+                                    "port": port,
+                                    "detected_at": incident.created_at.isoformat() if incident.created_at else datetime.now(timezone.utc).isoformat()
                                 },
                                 redis_client=redis_client
                             )
@@ -383,17 +406,26 @@ async def listen_disruptions(sentinel_agent, _unused_redis_client):
                                     await publish_room_event(
                                         kind="agent_recruited",
                                         room_id=room_id,
-                                        ts=datetime.utcnow().isoformat(),
+                                        ts=datetime.now(timezone.utc),
                                         payload={
                                             "role": role,
                                             "agent_id": peer["id"],
-                                            "framework": "LangGraph" if role == "logistics" else ("PydanticAI" if role == "carrier" else "AI/ML API")
+                                            "framework": {
+                                                "logistics": "LangGraph",
+                                                "carrier": "PydanticAI",
+                                                "finance": "PydanticAI",
+                                                "procurement": "CrewAI",
+                                                "customer_impact": "PydanticAI",
+                                            }.get(role, "AI/ML API"),
+                                            "status": "active"
                                         },
                                         redis_client=redis_client
                                     )
                                     
-                            # 7. Seed context and mention Logistics (Agent 1 in the handoff chain)
+                            # 7. Seed context and mention Logistics, Procurement, Customer-Impact
                             logistics_peer = registry.participant("logistics")
+                            procurement_peer = registry.participant("procurement")
+                            customer_impact_peer = registry.participant("customer_impact")
                             
                             context_text = f"Incident Manifest:\n- Vessel: {vessel}\n- Port: {port}\n- Disruption: {disruption_type} ({severity})\n\nAffected Importers:\n"
                             for p in parties:
@@ -401,41 +433,45 @@ async def listen_disruptions(sentinel_agent, _unused_redis_client):
                                 context_text += f"- {p.importer_name} ({p.cargo_desc or 'General Cargo'}) - {label}\n"
                             context_text += "\nBaseline D&D Exposure: [Pending Finance Calculation]\n"
                             
-                            if logistics_peer["id"] == sentinel_agent.agent_id:
-                                # If logistics is running on the same account/id as sentinel,
-                                # we cannot mention logistics (cannot_mention_self).
-                                # We must mention a different peer to satisfy the API's non-empty mentions constraint.
-                                carrier_peer = registry.participant("carrier")
-                                msg_content = f"@{carrier_peer['handle']} (Logistics, please evaluate): Please evaluate recovery options for this incident.\n\n{context_text}"
-                                mentions = [
-                                    {
-                                        "id": carrier_peer["id"],
-                                        "handle": carrier_peer["handle"],
-                                        "name": carrier_peer["name"]
-                                    }
-                                ]
+                            # Build mention list for all three negotiating agents (skip self)
+                            mention_targets = []
+                            safe_mention_peers = []
+                            for peer, role_label in [
+                                (logistics_peer, "logistics"),
+                                (procurement_peer, "procurement"),
+                                (customer_impact_peer, "customer_impact")
+                            ]:
+                                if peer["id"] and peer["id"] != sentinel_agent.agent_id:
+                                    mention_targets.append(peer)
+                                    safe_mention_peers.append({
+                                        "id": peer["id"],
+                                        "handle": peer["handle"],
+                                        "name": peer["name"]
+                                    })
+                                    
+                            if mention_targets:
+                                mention_prefix = " ".join([f"@{p['handle']}" for p in mention_targets])
+                                msg_content = f"{mention_prefix} Please evaluate recovery options for this incident.\n\n{context_text}"
+                                mentions = safe_mention_peers
                             else:
-                                msg_content = f"@{logistics_peer['handle']} Please evaluate recovery options for this incident.\n\n{context_text}"
-                                mentions = [
-                                    {
-                                        "id": logistics_peer["id"],
-                                        "handle": logistics_peer["handle"],
-                                        "name": logistics_peer["name"]
-                                    }
-                                ]
-                            
+                                msg_content = f"Please evaluate recovery options for this incident.\n\n{context_text}"
+                                mentions = []
+                                
                             await sentinel_agent.send(room_id, msg_content, mentions=mentions)
                             
                             # 8. Advance phase to negotiating and publish phase_change
                             incident.phase = "negotiating"
                             await session.commit()
                             
-                            from datetime import datetime
                             await publish_room_event(
                                 kind="phase_change",
                                 room_id=room_id,
-                                ts=datetime.utcnow().isoformat(),
-                                payload={"phase": "negotiating"},
+                                ts=datetime.now(timezone.utc),
+                                payload={
+                                    "phase": "negotiating",
+                                    "old_phase": "detected",
+                                    "new_phase": "negotiating"
+                                },
                                 redis_client=redis_client
                             )
                             print("Room seeded and handoff driven to Logistics.")

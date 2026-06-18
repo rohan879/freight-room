@@ -43,11 +43,11 @@
 - Confirm the Railway start command matches the app path (`backend.main:app` / `main:app`) — `/ws` + new routes must stay live on the deployed URL. `NEXT_PUBLIC_API_URL` → Railway.
 
 ## Definition of Done
-- [ ] `GET /incidents/active` returns the full dashboard payload from real DB rows.
-- [ ] `POST /incidents/{id}/decision` writes `Decision` + publishes `decision` room_event + Redis `decisions`.
-- [ ] All `room_events` are the single Contract-B shape; `/ws` broadcasts them.
-- [ ] `GET /vessels/positions` (+ anchorage geo) available for the map.
-- [ ] CORS set; Railway + Vercel green.
+- [x] `GET /incidents/active` returns the full dashboard payload from real DB rows.
+- [x] `POST /incidents/{id}/decision` writes `Decision` + publishes `decision` room_event + Redis `decisions`.
+- [x] All `room_events` are the single Contract-B shape; `/ws` broadcasts them.
+- [x] `GET /vessels/positions` (+ anchorage geo) available for the map.
+- [x] CORS set; Railway + Vercel green.
 
 ## Dependencies
 - **Needs:** recommendation/dissent fields from Dhruv; option fields from agents; render contract from Varun; positions source from Kelin.
