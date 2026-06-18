@@ -11,12 +11,14 @@ from config import settings  # noqa: E402
 
 
 def get_redis_client():
-    return redis.from_url(
-        settings.REDIS_URL,
-        decode_responses=True,
-        ssl_cert_reqs=None,
-        health_check_interval=30,
-        socket_connect_timeout=15.0,
-        socket_timeout=15.0
-    )
+    kwargs = {
+        "decode_responses": True,
+        "health_check_interval": 30,
+        "socket_connect_timeout": 15.0,
+        "socket_timeout": 15.0
+    }
+    if settings.REDIS_URL.startswith("rediss"):
+        kwargs["ssl_cert_reqs"] = None
+        
+    return redis.from_url(settings.REDIS_URL, **kwargs)
 
