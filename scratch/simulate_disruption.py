@@ -15,6 +15,20 @@ from models import Vessel, DisruptionEvent, utcnow
 from redis_client import get_redis_client
 
 async def main():
+    # Determine event_id and port dynamically or from arguments
+    import time
+    event_id = int(time.time()) % 100000
+    port = "Singapore"
+    
+    if len(sys.argv) > 1:
+        try:
+            event_id = int(sys.argv[1])
+        except ValueError:
+            print(f"Invalid event ID: {sys.argv[1]}, using dynamic: {event_id}")
+            
+    if len(sys.argv) > 2:
+        port = sys.argv[2]
+
     # 1. Pre-populate DB to avoid ForeignKeyViolationError
     async with SessionLocal() as session:
         # Check if mock vessel exists
@@ -32,14 +46,13 @@ async def main():
             await session.commit()
             
         # Check if mock disruption event exists
-        event_id = 101
         event_row = await session.get(DisruptionEvent, event_id)
         if not event_row:
-            print(f"Creating mock DisruptionEvent row with ID {event_id}...")
+            print(f"Creating mock DisruptionEvent row with ID {event_id} in port {port}...")
             event_row = DisruptionEvent(
                 id=event_id,
                 mmsi=vessel_mmsi,
-                port="Honolulu Hawaii",
+                port=port,
                 type="Anchorage Congestion",
                 severity="High",
                 detected_at=utcnow(),
@@ -54,7 +67,7 @@ async def main():
     event = {
         "event_id": event_id,
         "vessel": "PIONEER",
-        "port": "Honolulu Hawaii",
+        "port": port,
         "type": "Anchorage Congestion",
         "severity": "High"
     }
