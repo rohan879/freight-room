@@ -662,6 +662,7 @@ async def listen_decisions(sentinel_agent, _unused_redis_client):
                             
                             if incident:
                                 room_id = incident.band_room_id
+                                old_phase = incident.phase
                                 
                                 # Write Decision row
                                 decision_row = Decision(
@@ -674,9 +675,38 @@ async def listen_decisions(sentinel_agent, _unused_redis_client):
                                 session.add(decision_row)
                                 
                                 # Update phase
-                                incident.phase = "approved" if action == "approved" else "rejected"
+                                new_phase = "approved" if action == "approved" else "rejected"
+                                incident.phase = new_phase
                                 await session.commit()
                                 print(f"[Sentinel Decisions] Incident #{incident_id} phase updated to {incident.phase}")
+                                
+                                # Publish phase_change event
+                                from datetime import datetime, timezone
+                                await publish_room_event(
+                                    kind="phase_change",
+                                    room_id=room_id,
+                                    ts=datetime.now(timezone.utc),
+                                    payload={
+                                        "phase": new_phase,
+                                        "old_phase": old_phase,
+                                        "new_phase": new_phase
+                                    },
+                                    redis_client=redis_client
+                                )
+
+                                # Publish decision event
+                                await publish_room_event(
+                                    kind="decision",
+                                    room_id=room_id,
+                                    ts=datetime.now(timezone.utc),
+                                    payload={
+                                        "action": action,
+                                        "actor": actor,
+                                        "option_id": option_id,
+                                        "reason": reason
+                                    },
+                                    redis_client=redis_client
+                                )
                                 
                                 # Post decision in the room
                                 post_content = (
