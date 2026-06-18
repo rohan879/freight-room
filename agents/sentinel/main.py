@@ -235,7 +235,13 @@ async def listen_disruptions(sentinel_agent, redis_client):
                                     room_id=incident.id,
                                     agent_id=peer_id,
                                     role=role,
-                                    framework="LangGraph" if role == "logistics" else ("PydanticAI" if role == "carrier" else "AI/ML API"),
+                                    framework={
+                                        "logistics": "LangGraph",
+                                        "carrier": "PydanticAI",
+                                        "finance": "PydanticAI",
+                                        "procurement": "CrewAI",
+                                        "customer_impact": "PydanticAI",
+                                    }.get(role, "AI/ML API"),
                                     status="active"
                                 )
                                 session.add(p_row)
@@ -266,43 +272,53 @@ async def listen_disruptions(sentinel_agent, redis_client):
                                     payload={
                                         "agent_id": peer["id"],
                                         "role": role,
-                                        "framework": "LangGraph" if role == "logistics" else ("PydanticAI" if role == "carrier" else "AI/ML API"),
+                                        "framework": {
+                                            "logistics": "LangGraph",
+                                            "carrier": "PydanticAI",
+                                            "finance": "PydanticAI",
+                                            "procurement": "CrewAI",
+                                            "customer_impact": "PydanticAI",
+                                        }.get(role, "AI/ML API"),
                                         "status": "active"
                                     },
                                     redis_client=redis_client
                                 )
                                 
-                        # 7. Seed context and mention Logistics (Agent 1 in the handoff chain)
+                        # 7. Seed context and mention Logistics, Procurement, Customer-Impact
                         logistics_peer = registry.participant("logistics")
+                        procurement_peer = registry.participant("procurement")
+                        customer_impact_peer = registry.participant("customer_impact")
                         
                         context_text = f"Incident Manifest:\n- Vessel: {vessel}\n- Port: {port}\n- Disruption: {disruption_type} ({severity})\n\nAffected Importers:\n"
                         for p in parties:
                             label = "[INFERRED]" if p.inferred else "[FACT]"
                             context_text += f"- {p.importer_name} ({p.cargo_desc or 'General Cargo'}) - {label}\n"
                         context_text += "\nBaseline D&D Exposure: [Pending Finance Calculation]\n"
-                        
-                        if logistics_peer["id"] == sentinel_agent.agent_id:
-                            # If logistics is running on the same account/id as sentinel,
-                            # we cannot mention logistics (cannot_mention_self).
-                            # We must mention a different peer to satisfy the API's non-empty mentions constraint.
-                            carrier_peer = registry.participant("carrier")
-                            msg_content = f"@{carrier_peer['handle']} (Logistics, please evaluate): Please evaluate recovery options for this incident.\n\n{context_text}"
-                            mentions = [
-                                {
-                                    "id": carrier_peer["id"],
-                                    "handle": carrier_peer["handle"],
-                                    "name": carrier_peer["name"]
-                                }
-                            ]
+
+                        # Build mention list for all three negotiating agents (skip self)
+                        mention_targets = []
+                        safe_mention_peers = []
+                        for peer, role_label in [
+                            (logistics_peer, "logistics"),
+                            (procurement_peer, "procurement"),
+                            (customer_impact_peer, "customer_impact")
+                        ]:
+                            if peer["id"] and peer["id"] != sentinel_agent.agent_id:
+                                mention_targets.append(peer)
+                                safe_mention_peers.append({
+                                    "id": peer["id"],
+                                    "handle": peer["handle"],
+                                    "name": peer["name"]
+                                })
+
+                        if mention_targets:
+                            mention_prefix = " ".join([f"@{p['handle']}" for p in mention_targets])
+                            msg_content = f"{mention_prefix} Please evaluate recovery options for this incident.\n\n{context_text}"
+                            mentions = safe_mention_peers
                         else:
-                            msg_content = f"@{logistics_peer['handle']} Please evaluate recovery options for this incident.\n\n{context_text}"
-                            mentions = [
-                                {
-                                    "id": logistics_peer["id"],
-                                    "handle": logistics_peer["handle"],
-                                    "name": logistics_peer["name"]
-                                }
-                            ]
+                            # Fallback — no valid peers to mention
+                            msg_content = f"Please evaluate recovery options for this incident.\n\n{context_text}"
+                            mentions = []
                         
                         await sentinel_agent.send(room_id, msg_content, mentions=mentions)
                         

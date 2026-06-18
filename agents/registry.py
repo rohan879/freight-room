@@ -1,7 +1,7 @@
 import os
 import httpx
 
-ROLES = ["sentinel", "logistics", "carrier", "finance"]
+ROLES = ["sentinel", "logistics", "carrier", "finance", "procurement", "customer_impact", "dissent"]
 
 # Simple in-memory cache to prevent redundant API calls
 _cache = {}
@@ -33,6 +33,12 @@ def participant(role: str) -> dict:
         elif role in ["logistics", "finance"]:
             # For testing without separate keys, reuse the Sentinel/Carrier keys
             test_role = "sentinel" if role == "logistics" else "carrier"
+            test_peer = participant(test_role)
+            agent_id = test_peer["id"]
+            api_key = test_peer["api_key"]
+        elif role in ["procurement", "customer_impact", "dissent"]:
+            # Fallback to finance/carrier credentials if not explicitly defined
+            test_role = "finance" if role == "procurement" else "carrier"
             test_peer = participant(test_role)
             agent_id = test_peer["id"]
             api_key = test_peer["api_key"]
@@ -68,6 +74,15 @@ def participant(role: str) -> dict:
         elif role == "finance":
             handle = "finance-agent"
             name = "Finance-agent"
+        elif role == "procurement":
+            handle = "procurement-agent"
+            name = "Procurement-agent"
+        elif role == "customer_impact":
+            handle = "customer-impact-agent"
+            name = "Customer-impact-agent"
+        elif role == "dissent":
+            handle = "dissent-agent"
+            name = "Dissent-agent"
             
     res = {
         "id": agent_id,
@@ -86,4 +101,4 @@ def all_recruitable() -> list[str]:
     """
     Returns the roles that the Sentinel should recruit at runtime.
     """
-    return ["logistics", "carrier", "finance"]
+    return ["logistics", "carrier", "finance", "procurement", "customer_impact"]
