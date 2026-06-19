@@ -24,14 +24,14 @@ import datetime as dt
 import json
 from pathlib import Path
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from cost import compute_dd_exposure
 from database import SessionLocal
 from affected_party_resolver import resolve_affected_parties
 from models import (
-    AffectedParty, DisruptionEvent, Dissent, Incident, Participant,
-    RecoveryOption, Vessel, Vote, utcnow,
+    AffectedParty, Decision, DisruptionEvent, Dissent, Dossier, Incident,
+    Participant, RecoveryOption, Vessel, Vote, utcnow,
 )
 
 ROOM_ID = "demo-showcase-room"          # stable id -> idempotent
@@ -52,7 +52,7 @@ async def clear(session) -> None:
     inc = (await session.execute(select(Incident).where(Incident.band_room_id == ROOM_ID))).scalar_one_or_none()
     if not inc:
         return
-    for model in (Vote, Dissent, RecoveryOption, Participant):
+    for model in (Vote, Dissent, Decision, Dossier, RecoveryOption, Participant):
         await session.execute(delete(model).where(model.room_id == inc.id))
     if inc.event_id:
         await session.execute(delete(AffectedParty).where(AffectedParty.event_id == inc.event_id))
@@ -152,6 +152,17 @@ async def seed() -> None:
             objection="Expedite assumes a terminal overtime slot that the marine terminal has not confirmed; if it falls through the vessel reverts to a costly multi-day hold.",
             basis="Port of LA berth-window availability is not guaranteed during peak congestion.",
         ))
+        await session.commit()
+
+        # Make the showcase the sole active incident: archive any other still-open
+        # incidents (old test data like PIONEER) so /incidents/active can't fall
+        # back to them if a judge approves the showcase. A later live run creates a
+        # higher-id open incident, which still supersedes this one.
+        await session.execute(
+            update(Incident)
+            .where(Incident.id != incident.id, Incident.phase.notin_(["approved", "rejected", "completed"]))
+            .values(phase="completed")
+        )
         await session.commit()
 
         _write_feed(incident.id, options, parties)
