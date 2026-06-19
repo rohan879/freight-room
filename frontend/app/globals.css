@@ -4,93 +4,63 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --foreground-rgb: 255, 255, 255;
-  --background-start-rgb: 15, 23, 42;
-  --background-end-rgb: 2, 6, 23;
-}
-
 body {
-  color: rgb(var(--foreground-rgb));
-  background: radial-gradient(
-    circle at center,
-    rgb(15, 23, 42) 0%,
-    rgb(2, 6, 23) 100%
-  );
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: #090d13;
 }
 
-/* Custom Scrollbar for Room Feed */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
+/* ---- Animations (design system: fr-*) ---- */
+@keyframes fr-pulse {
+  0% { transform: scale(1); opacity: 0.55; }
+  70% { transform: scale(2.6); opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes fr-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@keyframes fr-dash {
+  to { stroke-dashoffset: -32; }
+}
+@keyframes fr-rise {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
+/* Custom Scrollbar (Band room feed, panels) */
+.custom-scrollbar::-webkit-scrollbar { width: 6px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgb(51, 65, 85);
+  background: #20303f;
   border-radius: 4px;
 }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #2b3a4c; }
 
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgb(71, 85, 105);
-}
-
-/* Pulse animation for active incident vessel marker */
+/* Active-incident vessel marker (alert ring) */
 @keyframes vessel-pulse {
-  0% {
-    transform: scale(0.9);
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
-  }
-  70% {
-    transform: scale(1.1);
-    box-shadow: 0 0 0 12px rgba(239, 68, 68, 0);
-  }
-  100% {
-    transform: scale(0.9);
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
-  }
+  0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(240, 99, 95, 0.7); }
+  70% { transform: scale(1.1); box-shadow: 0 0 0 12px rgba(240, 99, 95, 0); }
+  100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(240, 99, 95, 0); }
 }
-
 .vessel-pulse-marker {
   animation: vessel-pulse 2s infinite;
   border-radius: 50%;
-  border: 2px solid #ef4444;
-  background-color: #ef4444;
+  border: 2px solid #f0635f;
+  background-color: #f0635f;
 }
 
-/* MapLibre Popup Styling for dark mode alignment */
+/* MapLibre popup — match the dark console palette */
 .maplibregl-popup-content {
-  background-color: #1e293b !important;
-  color: #f1f5f9 !important;
-  border: 1px solid #334155 !important;
+  background-color: #10161f !important;
+  color: #eef2f7 !important;
+  border: 1px solid #20303f !important;
   border-radius: 0.75rem !important;
   box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.5) !important;
   padding: 12px 16px !important;
-  font-family: inherit !important;
+  font-family: var(--font-hanken), sans-serif !important;
 }
-
-.maplibregl-popup-anchor-top .maplibregl-popup-tip {
-  border-bottom-color: #334155 !important;
-}
-.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
-  border-top-color: #334155 !important;
-}
-.maplibregl-popup-anchor-left .maplibregl-popup-tip {
-  border-right-color: #334155 !important;
-}
-.maplibregl-popup-anchor-right .maplibregl-popup-tip {
-  border-left-color: #334155 !important;
-}
-
-.maplibregl-popup-close-button {
-  color: #94a3b8 !important;
-  padding: 4px 8px !important;
-}
-
-.maplibregl-popup-close-button:hover {
-  background-color: transparent !important;
-  color: #f1f5f9 !important;
-}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #20303f !important; }
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #20303f !important; }
+.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #20303f !important; }
+.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #20303f !important; }
+.maplibregl-popup-close-button { color: #8b9aac !important; padding: 4px 8px !important; }
+.maplibregl-popup-close-button:hover { background-color: transparent !important; color: #eef2f7 !important; }

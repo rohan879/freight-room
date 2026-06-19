@@ -23,7 +23,8 @@ Band is used as the actual collaboration layer — runtime discovery/recruitment
 
 ## Links
 - Public repo: https://github.com/rohan879/freight-room
-- Live demo: https://freight-room.vercel.app
+- Live demo (landing): https://freight-room.vercel.app
+- Live console (war room): https://freight-room.vercel.app/console
 - Backend: https://freight-room-backend.up.railway.app
 
 ---
