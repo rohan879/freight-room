@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:#090d13; }
+  @keyframes fr-pulse{ 0%{ transform:scale(1); opacity:.55; } 70%{ transform:scale(2.6); opacity:0; } 100%{ opacity:0; } }
+  @keyframes fr-blink{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+  @keyframes fr-dash{ to{ stroke-dashoffset:-32; } }
+  @keyframes fr-rise{ 0%{ opacity:0; transform:translateY(6px); } 100%{ opacity:1; transform:translateY(0); } }
+</style>
+</helmet>
+
+<div style="background:#090d13; min-height:100vh; padding:40px 32px 80px; font-family:'Hanken Grotesk',sans-serif; color:#eef2f7; -webkit-font-smoothing:antialiased;">
+
+  <!-- ============ MASTHEAD ============ -->
+  <div style="max-width:1480px; margin:0 auto 44px; display:flex; align-items:flex-end; justify-content:space-between; gap:24px; flex-wrap:wrap;">
+    <div>
+      <div style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.28em; color:#4f6076; text-transform:uppercase;">Brand &amp; Product System</div>
+      <div style="font-size:30px; font-weight:800; letter-spacing:-.02em; margin-top:8px;">Freight Room — visual overhaul</div>
+      <div style="color:#8b9aac; font-size:15px; margin-top:6px; max-width:620px;">The coordination layer where cross-company agents resolve supply-chain disruptions. New mark, type, color, and a rebuilt live console.</div>
+    </div>
+    <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#5f6e80; text-align:right; line-height:1.8;">
+      <div><span style="color:#3fdca0;">●</span> v2 direction</div>
+      <div>Band of Agents · 2026</div>
+    </div>
+  </div>
+
+  <!-- ============ BRAND ZONE ============ -->
+  <div style="max-width:1480px; margin:0 auto;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.28em; color:#4f6076; text-transform:uppercase; margin-bottom:16px;">01 / Logo directions</div>
+
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-bottom:20px;">
+
+      <!-- Direction A: Convene (PRIMARY) -->
+      <div style="background:#10161f; border:1px solid #1f2a37; border-radius:16px; padding:30px; position:relative;">
+        <div style="position:absolute; top:16px; right:16px; font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.16em; color:#0a0f16; background:#3fdca0; padding:4px 8px; border-radius:5px; font-weight:700;">PRIMARY</div>
+        <div style="display:flex; align-items:center; gap:14px; height:64px;">
+          <svg width="44" height="44" viewBox="0 0 32 32" fill="none">
+            <rect x="2.5" y="2.5" width="27" height="27" rx="8.5" stroke="#3fdca0" stroke-width="2"/>
+            <line x1="16" y1="11" x2="11" y2="21" stroke="#3a6a8f" stroke-width="1.6"/>
+            <line x1="16" y1="11" x2="21" y2="21" stroke="#3a6a8f" stroke-width="1.6"/>
+            <line x1="11" y1="21" x2="21" y2="21" stroke="#3a6a8f" stroke-width="1.6"/>
+            <circle cx="16" cy="11" r="3" fill="#3fdca0"/>
+            <circle cx="11" cy="21" r="2.4" fill="#0e141c" stroke="#7d8da0" stroke-width="1.6"/>
+            <circle cx="21" cy="21" r="2.4" fill="#0e141c" stroke="#8593a6" stroke-width="1.6"/>
+          </svg>
+          <div style="font-size:23px; font-weight:800; letter-spacing:-.02em;">Freight<span style="color:#3fdca0;">Room</span></div>
+        </div>
+        <div style="margin-top:22px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#7c8a9c; line-height:1.7;">“Convene” — a room enclosing agents that<br>connect. Node lights when the room is live.</div>
+      </div>
+
+      <!-- Direction B: Signal bracket -->
+      <div style="background:#10161f; border:1px solid #1f2a37; border-radius:16px; padding:30px;">
+        <div style="display:flex; align-items:center; gap:14px; height:64px;">
+          <div style="display:flex; align-items:center; gap:3px;">
+            <div style="width:11px; height:36px; border:2px solid #5b8def; border-right:none; border-radius:4px 0 0 4px;"></div>
+            <div style="width:9px; height:9px; border-radius:50%; background:#5b8def;"></div>
+            <div style="width:11px; height:36px; border:2px solid #5b8def; border-left:none; border-radius:0 4px 4px 0;"></div>
+          </div>
+          <div style="font-size:23px; font-weight:800; letter-spacing:-.02em;">Freight Room</div>
+        </div>
+        <div style="margin-top:22px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#7c8a9c; line-height:1.7;">“Containment” — brackets hold a signal.<br>Reads as a contained, scoped space.</div>
+      </div>
+
+      <!-- Direction C: Monogram tile -->
+      <div style="background:#10161f; border:1px solid #1f2a37; border-radius:16px; padding:30px;">
+        <div style="display:flex; align-items:center; gap:14px; height:64px;">
+          <div style="width:44px; height:44px; border-radius:12px; background:linear-gradient(150deg,#1b2735,#111922); border:1px solid #2b3a4c; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-weight:700; font-size:17px; letter-spacing:-.04em;"><span style="color:#eef2f7;">F</span><span style="color:#3fdca0;">R</span></div>
+          <div style="font-size:23px; font-weight:800; letter-spacing:-.02em;">Freight Room</div>
+        </div>
+        <div style="margin-top:22px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#7c8a9c; line-height:1.7;">“Monogram” — compact app-icon mark for<br>favicons, avatars, dense chrome.</div>
+      </div>
+    </div>
+
+    <!-- Palette + type specimen -->
+    <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:20px; margin-bottom:64px;">
+      <div style="background:#10161f; border:1px solid #1f2a37; border-radius:16px; padding:26px 28px;">
+        <div style="font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.2em; color:#5f6e80; text-transform:uppercase; margin-bottom:18px;">Color system</div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <div style="text-align:center;"><div style="width:58px; height:58px; border-radius:10px; background:#090d13; border:1px solid #2b3a4c;"></div><div style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#5f6e80; margin-top:7px;">void</div></div>
+          <div style="text-align:center;"><div style="width:58px; height:58px; border-radius:10px; background:#10161f; border:1px solid #2b3a4c;"></div><div style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#5f6e80; margin-top:7px;">surface</div></div>
+          <div style="text-align:center;"><div style="width:58px; height:58px; border-radius:10px; background:#18212d; border:1px solid #2b3a4c;"></div><div style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#5f6e80; margin-top:7px;">raised</div></div>
+          <div style="text-align:center;"><div style="width:58px; height:58px; border-radius:10px; background:#3fdca0;"></div><div style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#3fdca0; margin-top:7px;">live</div></div>
+          <div style="text-align:center;"><div style="width:58px; height:58px; border-radius:10px; background:#5b8def;"></div><div style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#5b8def; margin-top:7px;">action</div></div>
+          <div style="text-align:center;"><div style="width:58px; height:58px; border-radius:10px; background:#f2b441;"></div><div style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#f2b441; margin-top:7px;">warn</div></div>
+          <div style="text-align:center;"><div style="width:58px; height:58px; border-radius:10px; background:#f0635f;"></div><div style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#f0635f; margin-top:7px;">alert</div></div>
+        </div>
+      </div>
+      <div style="background:#10161f; border:1px solid #1f2a37; border-radius:16px; padding:26px 28px;">
+        <div style="font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.2em; color:#5f6e80; text-transform:uppercase; margin-bottom:14px;">Type</div>
+        <div style="font-size:26px; font-weight:800; letter-spacing:-.02em; line-height:1;">Hanken Grotesk</div>
+        <div style="color:#8b9aac; font-size:13px; margin-top:4px;">Interface · headings · 400–800</div>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:600; margin-top:18px;">JetBrains Mono</div>
+        <div style="color:#8b9aac; font-size:13px; margin-top:4px;">Data, labels, provenance, costs</div>
+      </div>
+    </div>
+
+    <!-- ============ CONSOLE ZONE ============ -->
+    <div style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.28em; color:#4f6076; text-transform:uppercase; margin-bottom:16px;">02 / Live console — disruption #14</div>
+
+    <div style="background:#0b1016; border:1px solid #1c2735; border-radius:20px; overflow:hidden; box-shadow:0 40px 80px -40px rgba(0,0,0,.8);">
+
+      <!-- App top bar -->
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 22px; border-bottom:1px solid #1a2533; background:#0d131b;">
+        <div style="display:flex; align-items:center; gap:18px;">
+          <div style="display:flex; align-items:center; gap:11px;">
+            <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+              <rect x="2.5" y="2.5" width="27" height="27" rx="8.5" stroke="#3fdca0" stroke-width="2"/>
+              <line x1="16" y1="11" x2="11" y2="21" stroke="#3a6a8f" stroke-width="1.6"/>
+              <line x1="16" y1="11" x2="21" y2="21" stroke="#3a6a8f" stroke-width="1.6"/>
+              <line x1="11" y1="21" x2="21" y2="21" stroke="#3a6a8f" stroke-width="1.6"/>
+              <circle cx="16" cy="11" r="3" fill="#3fdca0"/>
+              <circle cx="11" cy="21" r="2.4" fill="#0d131b" stroke="#7d8da0" stroke-width="1.6"/>
+              <circle cx="21" cy="21" r="2.4" fill="#0d131b" stroke="#8593a6" stroke-width="1.6"/>
+            </svg>
+            <div style="font-size:16px; font-weight:800; letter-spacing:-.02em;">Freight<span style="color:#3fdca0;">Room</span></div>
+          </div>
+          <div style="width:1px; height:22px; background:#23303f;"></div>
+          <div style="display:flex; align-items:center; gap:8px; font-family:'JetBrains Mono',monospace; font-size:12px; color:#8b9aac;">
+            <span style="color:#5f6e80;">incident</span><span style="color:#eef2f7; font-weight:600;">#14</span>
+            <span style="color:#2b3a4c;">/</span>
+            <span>Los Angeles · San Pedro Bay</span>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="display:flex; align-items:center; gap:7px; background:#0f1a16; border:1px solid #1d3a30; padding:7px 12px; border-radius:8px;">
+            <span style="position:relative; width:7px; height:7px;"><span style="position:absolute; inset:0; border-radius:50%; background:#3fdca0;"></span><span style="position:absolute; inset:0; border-radius:50%; background:#3fdca0; animation:fr-pulse 2s infinite;"></span></span>
+            <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#3fdca0; font-weight:600;">LIVE AIS</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:7px; background:#0f1622; border:1px solid #223352; padding:7px 12px; border-radius:8px;">
+            <span style="width:7px; height:7px; border-radius:50%; background:#5b8def; animation:fr-blink 1.6s infinite;"></span>
+            <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#8fb2f5; font-weight:600;">BAND CONNECTED</span>
+          </div>
+          <div style="width:34px; height:34px; border-radius:9px; background:#15202c; border:1px solid #24323f; display:flex; align-items:center; justify-content:center; color:#8b9aac; font-size:15px;">⟳</div>
+        </div>
+      </div>
+
+      <!-- Phase stepper -->
+      <div style="padding:18px 22px; border-bottom:1px solid #1a2533; display:flex; align-items:center; gap:0; overflow:hidden;">
+        <div style="display:flex; align-items:center; gap:9px; padding-right:22px;">
+          <div style="width:20px; height:20px; border-radius:50%; background:#173a2c; border:1.5px solid #3fdca0; display:flex; align-items:center; justify-content:center; color:#3fdca0; font-size:11px;">✓</div>
+          <span style="font-size:13px; font-weight:600; color:#cdd7e2;">Detection</span>
+        </div>
+        <div style="flex:1; height:1.5px; background:linear-gradient(90deg,#3fdca0,#2a7a5f); max-width:48px;"></div>
+        <div style="display:flex; align-items:center; gap:9px; padding:0 22px;">
+          <div style="width:20px; height:20px; border-radius:50%; background:#173a2c; border:1.5px solid #3fdca0; display:flex; align-items:center; justify-content:center; color:#3fdca0; font-size:11px;">✓</div>
+          <span style="font-size:13px; font-weight:600; color:#cdd7e2;">Recruit &amp; convene</span>
+        </div>
+        <div style="flex:1; height:1.5px; background:linear-gradient(90deg,#3fdca0,#2a7a5f); max-width:48px;"></div>
+        <div style="display:flex; align-items:center; gap:9px; padding:0 22px;">
+          <div style="width:20px; height:20px; border-radius:50%; background:#173a2c; border:1.5px solid #3fdca0; display:flex; align-items:center; justify-content:center; color:#3fdca0; font-size:11px;">✓</div>
+          <span style="font-size:13px; font-weight:600; color:#cdd7e2;">Negotiate</span>
+        </div>
+        <div style="flex:1; height:1.5px; background:linear-gradient(90deg,#3fdca0,#2a7a5f); max-width:48px;"></div>
+        <div style="display:flex; align-items:center; gap:9px; padding:0 22px;">
+          <div style="width:20px; height:20px; border-radius:50%; background:#173a2c; border:1.5px solid #3fdca0; display:flex; align-items:center; justify-content:center; color:#3fdca0; font-size:11px;">✓</div>
+          <span style="font-size:13px; font-weight:600; color:#cdd7e2;">Quorum + dissent</span>
+        </div>
+        <div style="flex:1; height:1.5px; background:linear-gradient(90deg,#3fdca0,#3a536e); max-width:48px;"></div>
+        <div style="display:flex; align-items:center; gap:9px; padding:0 22px;">
+          <div style="width:20px; height:20px; border-radius:50%; background:#142235; border:1.5px solid #5b8def; display:flex; align-items:center; justify-content:center; color:#5b8def; font-size:11px;">✓</div>
+          <span style="font-size:13px; font-weight:700; color:#eef2f7;">Approved</span>
+        </div>
+        <div style="flex:1;"></div>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#5f6e80; white-space:nowrap;">phase · <span style="color:#5b8def;">approved</span></div>
+      </div>
+
+      <!-- Body grid -->
+      <div style="display:grid; grid-template-columns:1.55fr 1fr; gap:1px; background:#1a2533;">
+
+        <!-- LEFT COLUMN -->
+        <div style="background:#0b1016; padding:22px;">
+
+          <!-- Incident + meter -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px;">
+            <div style="background:#10161f; border:1px solid #20303f; border-radius:14px; padding:18px;">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+                <span style="font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.18em; color:#f0635f; background:#2a1416; border:1px solid #5a2326; padding:3px 7px; border-radius:5px; font-weight:700;">HIGH SEVERITY</span>
+                <span style="font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.16em; color:#8b9aac; text-transform:uppercase;">anchorage dwell</span>
+              </div>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#5f6e80; letter-spacing:.1em;">INCIDENT TARGET</div>
+              <div style="font-size:20px; font-weight:800; letter-spacing:-.02em; margin-top:5px; line-height:1.15;">MAERSK DAMIETTA</div>
+              <div style="color:#8b9aac; font-size:11px; margin-top:8px; font-family:'JetBrains Mono',monospace; line-height:1.5;">voyage 1404 · anchored 47 min</div>
+            </div>
+            <div style="background:linear-gradient(155deg,#1a1012,#10161f); border:1px solid #4a2326; border-radius:14px; padding:18px; position:relative; overflow:hidden;">
+              <div style="font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.14em; color:#f2a0a0;">D&amp;D COST OF INACTION · ACCRUING</div>
+              <div style="display:flex; align-items:baseline; gap:6px; margin-top:10px;">
+                <div ref="{{ meterRef }}" style="font-family:'JetBrains Mono',monospace; font-size:34px; font-weight:700; color:#f0635f; letter-spacing:-.02em;">$6.23</div>
+                <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#8b9aac;">/ sec</div>
+              </div>
+              <div style="color:#a98; font-size:11px; margin-top:8px; font-family:'JetBrains Mono',monospace; color:#9c7f80;">published Maersk U.S. demurrage tariff</div>
+            </div>
+          </div>
+
+          <!-- Map -->
+          <div style="background:#0a0f16; border:1px solid #20303f; border-radius:14px; overflow:hidden; margin-bottom:18px; position:relative;">
+            <div style="height:240px; position:relative; background:radial-gradient(120% 120% at 70% 30%,#0f1822,#070a0f);">
+              <svg width="100%" height="100%" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0;">
+                <g stroke="#16212e" stroke-width="1">
+                  <path d="M0 70 H600 M0 130 H600 M0 190 H600 M120 0 V240 M260 0 V240 M400 0 V240 M520 0 V240" />
+                </g>
+                <path d="M0 160 Q120 140 220 165 T440 150 T600 170 L600 240 L0 240 Z" fill="#0c141d" stroke="#1a2a3a" stroke-width="1"/>
+                <polygon points="300,80 430,120 380,200 250,165" fill="rgba(242,180,65,0.07)" stroke="#f2b441" stroke-width="1.6" stroke-dasharray="6 5" style="animation:fr-dash 1.5s linear infinite;"/>
+                <circle cx="338" cy="138" r="22" fill="rgba(240,99,95,0.12)" style="animation:fr-pulse 2.4s infinite;"/>
+                <circle cx="338" cy="138" r="6" fill="#f0635f" stroke="#fff" stroke-width="1.5"/>
+              </svg>
+              <div style="position:absolute; top:14px; left:14px; font-family:'JetBrains Mono',monospace; font-size:10px; color:#6b7c90; letter-spacing:.1em;">LONG BEACH ANCHORAGE · SAN PEDRO BAY</div>
+              <div style="position:absolute; bottom:12px; left:14px; display:flex; align-items:center; gap:7px; background:rgba(10,15,22,.7); backdrop-filter:blur(4px); border:1px solid #1d3a30; padding:6px 10px; border-radius:8px;">
+                <span style="width:6px; height:6px; border-radius:50%; background:#3fdca0;"></span>
+                <span style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#3fdca0;">Vessel reporting · satellite stream</span>
+              </div>
+              <div style="position:absolute; bottom:12px; right:14px; font-family:'JetBrains Mono',monospace; font-size:9px; color:#3c4a5a;">MapLibre GL · CartoDB</div>
+            </div>
+          </div>
+
+          <!-- Comparison matrix -->
+          <div style="background:#10161f; border:1px solid #20303f; border-radius:14px; padding:18px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+              <div style="display:flex; align-items:center; gap:9px;">
+                <span style="font-size:15px; font-weight:700;">Recovery options</span>
+                <span style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#8b9aac; background:#15202c; border:1px solid #243140; padding:3px 8px; border-radius:5px;">demurrage-grounded</span>
+              </div>
+              <span style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#5b8def;">TARIFF PROVENANCE ↗</span>
+            </div>
+            <div style="display:grid; grid-template-columns:1.1fr 0.9fr 0.8fr 1.6fr; gap:0; font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.12em; color:#5f6e80; text-transform:uppercase; padding:0 0 10px; border-bottom:1px solid #1a2533;">
+              <div>Proposer · strategy</div><div>Feasibility</div><div style="text-align:right;">ETA Δ</div><div style="text-align:right;">D&amp;D cost Δ · rationale</div>
+            </div>
+            <!-- recommended -->
+            <div style="display:grid; grid-template-columns:1.1fr 0.9fr 0.8fr 1.6fr; gap:0; align-items:center; padding:14px 12px; margin:8px -12px 0; background:#0f1a16; border:1px solid #1f4a3a; border-radius:10px;">
+              <div><div style="display:flex; align-items:center; gap:7px;"><span style="width:6px; height:6px; border-radius:50%; background:#3fdca0;"></span><span style="font-size:12px; font-weight:600;">Logistics</span></div><div style="font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700; color:#3fdca0; margin-top:5px;">EXPEDITE</div></div>
+              <div><span style="font-size:12px; font-weight:600; color:#3fdca0;">High</span></div>
+              <div style="text-align:right; font-family:'JetBrains Mono',monospace; font-size:13px; color:#cdd7e2;">0 h</div>
+              <div style="text-align:right;"><span style="font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700; color:#eef2f7;">$300.00</span><div style="font-size:11px; color:#7c8a9c; margin-top:3px;">Priority berthing window; cargo discharge…</div></div>
+            </div>
+            <div style="display:flex; align-items:center; gap:7px; padding:8px 12px 0;"><span style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#3fdca0; background:#0f1a16; border:1px solid #1f4a3a; padding:2px 7px; border-radius:5px; font-weight:700;">★ RECOMMENDED · QUORUM 4.40</span></div>
+            <!-- reroute -->
+            <div style="display:grid; grid-template-columns:1.1fr 0.9fr 0.8fr 1.6fr; gap:0; align-items:center; padding:14px 0; border-bottom:1px solid #161f2b;">
+              <div><div style="display:flex; align-items:center; gap:7px;"><span style="width:6px; height:6px; border-radius:50%; background:#3fdca0;"></span><span style="font-size:12px; font-weight:600;">Logistics</span></div><div style="font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700; color:#cdd7e2; margin-top:5px;">REROUTE</div></div>
+              <div><span style="font-size:12px; font-weight:600; color:#f2b441;">Medium</span></div>
+              <div style="text-align:right; font-family:'JetBrains Mono',monospace; font-size:13px; color:#f2b441;">+36 h</div>
+              <div style="text-align:right;"><span style="font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700; color:#cdd7e2;">$600.00</span><div style="font-size:11px; color:#7c8a9c; margin-top:3px;">Divert to Oakland to bypass congestion…</div></div>
+            </div>
+            <!-- hold -->
+            <div style="display:grid; grid-template-columns:1.1fr 0.9fr 0.8fr 1.6fr; gap:0; align-items:center; padding:14px 0 4px;">
+              <div><div style="display:flex; align-items:center; gap:7px;"><span style="width:6px; height:6px; border-radius:50%; background:#f2b441;"></span><span style="font-size:12px; font-weight:600;">Carrier</span></div><div style="font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700; color:#cdd7e2; margin-top:5px;">HOLD</div></div>
+              <div><span style="font-size:12px; font-weight:600; color:#f0635f;">Low</span></div>
+              <div style="text-align:right; font-family:'JetBrains Mono',monospace; font-size:13px; color:#f0635f;">+120 h</div>
+              <div style="text-align:right;"><span style="font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700; color:#f0635f;">$2,580.00</span><div style="font-size:11px; color:#7c8a9c; margin-top:3px;">Wait at anchor for a natural berth opening…</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div style="background:#0b1016; padding:22px; display:flex; flex-direction:column; gap:18px;">
+
+          <!-- Approval -->
+          <div style="background:linear-gradient(160deg,#0f1a16,#10161f); border:1px solid #1f4a3a; border-radius:14px; padding:18px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div style="width:30px; height:30px; border-radius:50%; background:#173a2c; border:1.5px solid #3fdca0; display:flex; align-items:center; justify-content:center; color:#3fdca0; font-size:15px;">✓</div>
+              <div><div style="font-size:16px; font-weight:700;">Plan approved</div><div style="font-size:12px; color:#8b9aac;">Operational gate locked &amp; executed</div></div>
+            </div>
+            <div style="background:#0a0f16; border:1px solid #1a2533; border-radius:10px; padding:13px 14px; margin-top:14px;">
+              <div style="font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.14em; color:#5f6e80;">HUMAN DECISION LOG</div>
+              <div style="font-size:13px; color:#cdd7e2; margin-top:7px; font-style:italic;">“Authorization submitted by Ops Manager. Phase advanced.”</div>
+            </div>
+            <button style="width:100%; margin-top:12px; background:#15202c; border:1px solid #2b3a4c; border-radius:10px; padding:12px; color:#8fb2f5; font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">↗ Download audit dossier</button>
+          </div>
+
+          <!-- Band feed -->
+          <div style="background:#10161f; border:1px solid #20303f; border-radius:14px; padding:18px; flex:1;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+              <div style="display:flex; align-items:center; gap:8px;"><span style="color:#5b8def; font-size:15px;">▣</span><span style="font-size:15px; font-weight:700;">Band room feed</span></div>
+              <span style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#3fdca0; display:flex; align-items:center; gap:5px;"><span style="width:5px; height:5px; border-radius:50%; background:#3fdca0; animation:fr-blink 1.6s infinite;"></span>SYNC</span>
+            </div>
+
+            <!-- option proposed -->
+            <div style="border-left:2px solid #f2b441; background:#1a160d; border-radius:0 10px 10px 0; padding:12px 14px; margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.12em; color:#f2b441; font-weight:700;">OPTION PROPOSED</span><span style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#8b9aac;">11:58:39</span></div>
+              <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:7px;"><span style="font-size:14px; font-weight:700;">EXPEDITE</span><span style="font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:700; color:#f2b441;">$300</span></div>
+              <div style="font-size:11px; color:#8b9aac; margin-top:4px;">by logistics · ETA change 0 hrs</div>
+            </div>
+
+            <!-- logistics msg -->
+            <div style="padding:12px 0; border-bottom:1px solid #161f2b;">
+              <div style="display:flex; justify-content:space-between; margin-bottom:7px;"><span style="font-size:12px; font-weight:700; color:#cdd7e2;">Logistics <span style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#5f6e80; font-weight:400;">· LangGraph</span></span><span style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#5f6e80;">11:58:35</span></div>
+              <div style="font-size:12px; color:#a9b6c6; line-height:1.55;"><span style="color:#8fb2f5; background:#142235; padding:1px 5px; border-radius:4px; font-family:'JetBrains Mono',monospace; font-size:11px;">@finance</span> Proposing expedite (priority berth), reroute (Oakland, +36h), and hold. Please cost each against the Maersk tariff.</div>
+            </div>
+
+            <!-- sentinel msg -->
+            <div style="padding:12px 0;">
+              <div style="display:flex; justify-content:space-between; margin-bottom:7px;"><span style="font-size:12px; font-weight:700; color:#cdd7e2;">Sentinel <span style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#5f6e80; font-weight:400;">· LangGraph</span></span><span style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#5f6e80;">11:58:27</span></div>
+              <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:7px;">
+                <span style="color:#8fb2f5; background:#142235; padding:1px 5px; border-radius:4px; font-family:'JetBrains Mono',monospace; font-size:11px;">@logistics</span>
+                <span style="color:#8fb2f5; background:#142235; padding:1px 5px; border-radius:4px; font-family:'JetBrains Mono',monospace; font-size:11px;">@procurement</span>
+                <span style="color:#8fb2f5; background:#142235; padding:1px 5px; border-radius:4px; font-family:'JetBrains Mono',monospace; font-size:11px;">@customer_impact</span>
+              </div>
+              <div style="font-size:12px; color:#a9b6c6; line-height:1.55;">MAERSK DAMIETTA is at anchor at Los Angeles; KUEHNE + NAGEL's cargo is affected. Propose recovery options.</div>
+            </div>
+
+            <!-- dissent joined -->
+            <div style="display:flex; align-items:center; gap:11px; background:#0a0f16; border:1px solid #1a2533; border-radius:10px; padding:11px 13px; margin-top:6px;">
+              <div style="width:28px; height:28px; border-radius:7px; background:#2a1416; border:1px solid #5a2326; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; color:#f0635f;">DI</div>
+              <div style="flex:1;"><div style="font-size:12px; font-weight:600;">Dissent agent joined</div><div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#5f6e80;">framework · PydanticAI</div></div>
+              <span style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#3fdca0; background:#0f1a16; border:1px solid #1f4a3a; padding:3px 8px; border-radius:5px; font-weight:700;">JOINED</span>
+            </div>
+          </div>
+
+          <!-- Affected importer -->
+          <div style="background:#10161f; border:1px solid #20303f; border-radius:14px; padding:18px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:13px;">
+              <span style="font-size:14px; font-weight:700;">Affected importers</span>
+              <span style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#3fdca0; background:#0f1a16; border:1px solid #1f4a3a; padding:3px 8px; border-radius:5px; font-weight:700;">LIVE DB</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div style="font-size:14px; font-weight:700;">KUEHNE + NAGEL, INC.</div>
+              <span style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#f2b441; background:#1a160d; border:1px solid #4a3a1a; padding:3px 8px; border-radius:5px; font-weight:700;">INFERRED</span>
+            </div>
+            <div style="font-size:12px; color:#a9b6c6; margin-top:8px; line-height:1.5;">Cargo: balance weights for counter-balanced forklift; 20/DRY containers; SCAC: BANQ</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#5f6e80; margin-top:8px;">BoL · MAEU590215835</div>
+            <div style="font-size:11px; color:#6b7a8c; margin-top:8px; line-height:1.5; border-top:1px solid #161f2b; padding-top:8px;">Basis: public BoL record for vessel MAERSK DAMIETTA, voyage 1404; historical pre-arrival association — flagged inference (C1).</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Agent roster strip -->
+      <div style="border-top:1px solid #1a2533; background:#0d131b; padding:14px 22px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <span style="font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.14em; color:#5f6e80; text-transform:uppercase;">Collaborating via Band</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#a9b6c6; background:#10161f; border:1px solid #20303f; padding:5px 10px; border-radius:7px;">sentinel <span style="color:#5f6e80;">· LangGraph</span></span>
+          <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#a9b6c6; background:#10161f; border:1px solid #20303f; padding:5px 10px; border-radius:7px;">logistics <span style="color:#5f6e80;">· LangGraph</span></span>
+          <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#a9b6c6; background:#10161f; border:1px solid #20303f; padding:5px 10px; border-radius:7px;">finance <span style="color:#5f6e80;">· PydanticAI</span></span>
+          <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#a9b6c6; background:#10161f; border:1px solid #20303f; padding:5px 10px; border-radius:7px;">procurement <span style="color:#5f6e80;">· CrewAI</span></span>
+          <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#a9b6c6; background:#10161f; border:1px solid #20303f; padding:5px 10px; border-radius:7px;">customer_impact <span style="color:#5f6e80;">· PydanticAI</span></span>
+          <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#a9b6c6; background:#10161f; border:1px solid #20303f; padding:5px 10px; border-radius:7px;">carrier <span style="color:#5f6e80;">· OpenAI SDK</span></span>
+          <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#a9b6c6; background:#10161f; border:1px solid #20303f; padding:5px 10px; border-radius:7px;">dissent <span style="color:#5f6e80;">· PydanticAI</span></span>
+        </div>
+      </div>
+
+    </div>
+    <!-- ============ DOSSIER ZONE ============ -->
+    <div style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.28em; color:#4f6076; text-transform:uppercase; margin:64px 0 16px;">03 / Audit dossier — exported decision record</div>
+
+    <div style="max-width:880px; margin:0 auto; background:#fbfcfd; border:1px solid #e4e8ee; border-radius:18px; padding:48px 52px; color:#1a2430; box-shadow:0 40px 90px -50px rgba(0,0,0,.85);">
+      <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #eceff3; padding-bottom:22px;">
+        <div style="display:flex; align-items:center; gap:13px;">
+          <svg width="34" height="34" viewBox="0 0 32 32" fill="none">
+            <rect x="2.5" y="2.5" width="27" height="27" rx="8.5" stroke="#0f9d6e" stroke-width="2"/>
+            <line x1="16" y1="11" x2="11" y2="21" stroke="#9fb3c4" stroke-width="1.6"/>
+            <line x1="16" y1="11" x2="21" y2="21" stroke="#9fb3c4" stroke-width="1.6"/>
+            <line x1="11" y1="21" x2="21" y2="21" stroke="#9fb3c4" stroke-width="1.6"/>
+            <circle cx="16" cy="11" r="3" fill="#0f9d6e"/>
+            <circle cx="11" cy="21" r="2.4" fill="#fff" stroke="#9fb3c4" stroke-width="1.6"/>
+            <circle cx="21" cy="21" r="2.4" fill="#fff" stroke="#9fb3c4" stroke-width="1.6"/>
+          </svg>
+          <div>
+            <div style="font-size:18px; font-weight:800; letter-spacing:-.02em; line-height:1.2; white-space:nowrap;">Disruption Decision Record</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#7a8896; margin-top:5px;">Freight Room · audit dossier</div>
+          </div>
+        </div>
+        <div style="text-align:right; font-family:'JetBrains Mono',monospace; font-size:11px; color:#7a8896; line-height:1.7;">
+          <div>incident <span style="color:#1a2430; font-weight:600;">#14</span></div>
+          <div>phase <span style="color:#0f9d6e; font-weight:600;">approved</span></div>
+          <div>2026-06-19 05:20 UTC</div>
+        </div>
+      </div>
+
+      <!-- Disruption row -->
+      <div style="font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.16em; color:#2456c8; text-transform:uppercase; margin:26px 0 14px; font-weight:600;">Disruption</div>
+      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:12px;">
+        <div style="border:1px solid #e4e8ee; border-radius:10px; padding:13px 15px;"><div style="font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.12em; color:#90a0ae;">VESSEL</div><div style="font-size:14px; font-weight:700; margin-top:5px;">MAERSK DAMIETTA</div></div>
+        <div style="border:1px solid #e4e8ee; border-radius:10px; padding:13px 15px;"><div style="font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.12em; color:#90a0ae;">PORT</div><div style="font-size:14px; font-weight:700; margin-top:5px;">Los Angeles</div></div>
+        <div style="border:1px solid #e4e8ee; border-radius:10px; padding:13px 15px;"><div style="font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.12em; color:#90a0ae;">TYPE</div><div style="font-size:14px; font-weight:700; margin-top:5px;">anchorage dwell</div></div>
+        <div style="border:1px solid #f4d3d3; background:#fdf3f3; border-radius:10px; padding:13px 15px;"><div style="font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.12em; color:#c97a7a;">SEVERITY</div><div style="font-size:14px; font-weight:700; margin-top:5px; color:#cf4646;">High</div></div>
+      </div>
+      <div style="color:#6b7886; font-size:13px; margin-top:14px; line-height:1.6;">Detected 2026-06-19 03:57 UTC · MAERSK DAMIETTA at anchor in the San Pedro Bay anchorage for 47 min awaiting a berth at Los Angeles. <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#90a0ae;">source: demo_showcase</span></div>
+
+      <!-- Affected importers -->
+      <div style="font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.16em; color:#2456c8; text-transform:uppercase; margin:28px 0 12px; font-weight:600;">Affected importers · bill-of-lading provenance</div>
+      <div style="border:1px solid #e4e8ee; border-radius:12px; overflow:hidden;">
+        <div style="display:grid; grid-template-columns:1.1fr 2fr 0.8fr 1.1fr; gap:0; background:#f5f7f9; padding:11px 16px; font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.1em; color:#90a0ae;">
+          <div>IMPORTER</div><div>CARGO</div><div>PROVENANCE</div><div>BOL</div>
+        </div>
+        <div style="display:grid; grid-template-columns:1.1fr 2fr 0.8fr 1.1fr; gap:0; padding:14px 16px; align-items:start;">
+          <div style="font-size:13px; font-weight:600;">KUEHNE + NAGEL, INC.</div>
+          <div style="font-size:12px; color:#4a5663; line-height:1.5;">Balance weights for counter-balanced forklift; 20/DRY containers; SCAC: BANQ</div>
+          <div><span style="font-family:'JetBrains Mono',monospace; font-size:9px; color:#b8862a; background:#fbf3e0; border:1px solid #efdcb0; padding:3px 7px; border-radius:5px; font-weight:700;">INFERRED</span></div>
+          <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#4a5663;">MAEU590215835</div>
+        </div>
+      </div>
+
+      <!-- Recovery options -->
+      <div style="font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.16em; color:#2456c8; text-transform:uppercase; margin:28px 0 12px; font-weight:600;">Recovery options &amp; quorum vote</div>
+      <div style="border:1px solid #e4e8ee; border-radius:12px; overflow:hidden;">
+        <div style="display:grid; grid-template-columns:0.9fr 0.9fr 0.9fr 0.7fr 0.9fr 1.1fr; background:#f5f7f9; padding:11px 16px; font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.08em; color:#90a0ae;">
+          <div>PROPOSER</div><div>STRATEGY</div><div>FEASIBILITY</div><div style="text-align:right;">ETA Δ</div><div style="text-align:right;">D&amp;D Δ</div><div style="text-align:right;">QUORUM</div>
+        </div>
+        <div style="display:grid; grid-template-columns:0.9fr 0.9fr 0.9fr 0.7fr 0.9fr 1.1fr; padding:13px 16px; align-items:center; background:#f0faf5; border-top:1px solid #d6efe2;">
+          <div style="font-size:13px;">logistics</div><div style="font-size:13px; font-weight:700;">expedite</div><div style="font-size:13px; color:#0f9d6e; font-weight:600;">High</div><div style="text-align:right; font-family:'JetBrains Mono',monospace; font-size:13px;">0.0 h</div><div style="text-align:right; font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:600;">$300.00</div><div style="text-align:right; font-family:'JetBrains Mono',monospace; font-size:13px;"><span style="font-weight:700;">4.40</span> <span style="color:#0f9d6e; font-weight:700;">★</span></div>
+        </div>
+        <div style="display:grid; grid-template-columns:0.9fr 0.9fr 0.9fr 0.7fr 0.9fr 1.1fr; padding:13px 16px; align-items:center; border-top:1px solid #eceff3;">
+          <div style="font-size:13px;">logistics</div><div style="font-size:13px; font-weight:700;">reroute</div><div style="font-size:13px; color:#b8862a; font-weight:600;">Medium</div><div style="text-align:right; font-family:'JetBrains Mono',monospace; font-size:13px;">36.0 h</div><div style="text-align:right; font-family:'JetBrains Mono',monospace; font-size:13px;">$600.00</div><div style="text-align:right; font-family:'JetBrains Mono',monospace; font-size:13px;">3.40</div>
+        </div>
+        <div style="display:grid; grid-template-columns:0.9fr 0.9fr 0.9fr 0.7fr 0.9fr 1.1fr; padding:13px 16px; align-items:center; border-top:1px solid #eceff3;">
+          <div style="font-size:13px;">carrier</div><div style="font-size:13px; font-weight:700;">hold</div><div style="font-size:13px; color:#cf4646; font-weight:600;">Low</div><div style="text-align:right; font-family:'JetBrains Mono',monospace; font-size:13px;">120.0 h</div><div style="text-align:right; font-family:'JetBrains Mono',monospace; font-size:13px; color:#cf4646;">$2,580.00</div><div style="text-align:right; font-family:'JetBrains Mono',monospace; font-size:13px;">1.80</div>
+        </div>
+      </div>
+
+      <!-- Dissent -->
+      <div style="background:#fdf3f3; border:1px solid #f4d3d3; border-radius:12px; padding:18px 20px; margin-top:20px;">
+        <div style="font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.14em; color:#c97a7a; font-weight:700;">RECORDED ADVERSARIAL DISSENT · MATERIAL</div>
+        <div style="font-size:14px; color:#2a3440; margin-top:10px; line-height:1.6;">Expedite assumes a terminal overtime slot that the marine terminal has not confirmed; if it falls through, the vessel reverts to a costly multi-day hold.</div>
+        <div style="font-size:12px; color:#a07878; margin-top:9px;">Basis: Port of LA berth-window availability is not guaranteed during peak congestion.</div>
+      </div>
+
+      <!-- Decision -->
+      <div style="font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.16em; color:#2456c8; text-transform:uppercase; margin:26px 0 12px; font-weight:600;">Decision</div>
+      <div style="border:1px solid #e4e8ee; border-radius:12px; padding:18px 20px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.1em; color:#90a0ae;">HUMAN DECISION GATE</span>
+          <span style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#0f9d6e; background:#e7f7ef; border:1px solid #c2e8d6; padding:3px 9px; border-radius:5px; font-weight:700;">APPROVE</span>
+        </div>
+        <div style="font-size:15px; margin-top:11px;"><span style="font-weight:700;">Ops Manager:</span> “Authorization submitted. Phase advanced.”</div>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#90a0ae; margin-top:8px;">option #59 · 2026-06-19 04:45 UTC</div>
+      </div>
+
+      <!-- Agents -->
+      <div style="font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.16em; color:#2456c8; text-transform:uppercase; margin:26px 0 12px; font-weight:600;">Collaborating agents · via Band</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#4a5663; background:#f5f7f9; border:1px solid #e4e8ee; padding:5px 11px; border-radius:7px;">sentinel · LangGraph</span>
+        <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#4a5663; background:#f5f7f9; border:1px solid #e4e8ee; padding:5px 11px; border-radius:7px;">logistics · LangGraph</span>
+        <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#4a5663; background:#f5f7f9; border:1px solid #e4e8ee; padding:5px 11px; border-radius:7px;">finance · PydanticAI</span>
+        <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#4a5663; background:#f5f7f9; border:1px solid #e4e8ee; padding:5px 11px; border-radius:7px;">procurement · CrewAI</span>
+        <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#4a5663; background:#f5f7f9; border:1px solid #e4e8ee; padding:5px 11px; border-radius:7px;">customer_impact · PydanticAI</span>
+        <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#4a5663; background:#f5f7f9; border:1px solid #e4e8ee; padding:5px 11px; border-radius:7px;">carrier · OpenAI SDK</span>
+        <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#4a5663; background:#f5f7f9; border:1px solid #e4e8ee; padding:5px 11px; border-radius:7px;">dissent · PydanticAI</span>
+      </div>
+
+      <div style="border-top:1px solid #eceff3; margin-top:26px; padding-top:16px; font-size:11px; color:#90a0ae; line-height:1.65;">Vessel positions: live AIS (aisstream.io). Affected importers: public U.S. Customs bills of lading (19 CFR §103.31); pre-arrival associations flagged ‘inferred’. D&amp;D costs: published Maersk U.S. import demurrage tariff. Agent rationales are model-generated and labelled as such. No data is fabricated (C1).</div>
+    </div>
+
+    <!-- ============ LANDING ZONE ============ -->
+    <div style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.28em; color:#4f6076; text-transform:uppercase; margin:64px 0 16px;">04 / Submission landing</div>
+
+    <div style="background:radial-gradient(130% 90% at 50% -10%,#11202b,#080c11 60%); border:1px solid #1c2735; border-radius:20px; overflow:hidden;">
+      <!-- nav -->
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:20px 36px; border-bottom:1px solid #14202c;">
+        <div style="display:flex; align-items:center; gap:11px;">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+            <rect x="2.5" y="2.5" width="27" height="27" rx="8.5" stroke="#3fdca0" stroke-width="2"/>
+            <line x1="16" y1="11" x2="11" y2="21" stroke="#3a6a8f" stroke-width="1.6"/><line x1="16" y1="11" x2="21" y2="21" stroke="#3a6a8f" stroke-width="1.6"/><line x1="11" y1="21" x2="21" y2="21" stroke="#3a6a8f" stroke-width="1.6"/>
+            <circle cx="16" cy="11" r="3" fill="#3fdca0"/><circle cx="11" cy="21" r="2.4" fill="#080c11" stroke="#7d8da0" stroke-width="1.6"/><circle cx="21" cy="21" r="2.4" fill="#080c11" stroke="#8593a6" stroke-width="1.6"/>
+          </svg>
+          <div style="font-size:16px; font-weight:800; letter-spacing:-.02em;">Freight<span style="color:#3fdca0;">Room</span></div>
+        </div>
+        <div style="display:flex; align-items:center; gap:22px; font-size:13px; color:#8b9aac;">
+          <span>How it works</span><span>Agents</span><span>Provenance</span>
+          <span style="background:#3fdca0; color:#06231a; font-weight:700; padding:8px 16px; border-radius:8px; font-size:13px;">Watch the demo</span>
+        </div>
+      </div>
+
+      <!-- hero -->
+      <div style="padding:80px 36px 70px; text-align:center; position:relative;">
+        <div style="display:inline-flex; align-items:center; gap:8px; background:#0f1a16; border:1px solid #1d3a30; padding:7px 14px; border-radius:100px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#3fdca0; margin-bottom:26px;">
+          <span style="width:6px; height:6px; border-radius:50%; background:#3fdca0; animation:fr-blink 1.6s infinite;"></span> BAND OF AGENTS · TRACK 1 · ENTERPRISE WORKFLOWS
+        </div>
+        <h1 style="font-size:44px; line-height:1.12; font-weight:800; letter-spacing:-.03em; margin:0 auto; max-width:900px; text-wrap:balance;">When a vessel stalls, a room of agents convenes <span style="color:#3fdca0;">and resolves it before you wake up.</span></h1>
+        <p style="font-size:18px; color:#9aa8ba; max-width:680px; margin:26px auto 0; line-height:1.6; text-wrap:pretty;">Freight Room detects supply-chain disruptions from live AIS, recruits the right agents across frameworks through Band, negotiates a cost-grounded recovery plan, and hands a human one decision to approve. Every figure traced to a real source.</p>
+        <div style="display:flex; gap:14px; justify-content:center; margin-top:34px;">
+          <span style="background:#3fdca0; color:#06231a; font-weight:700; padding:14px 26px; border-radius:11px; font-size:15px;">▶ Watch the 3-min demo</span>
+          <span style="background:#10161f; border:1px solid #2b3a4c; color:#cdd7e2; font-weight:600; padding:14px 26px; border-radius:11px; font-size:15px;">Open the live console</span>
+        </div>
+
+        <!-- stat strip -->
+        <div style="display:flex; justify-content:center; gap:48px; margin-top:60px; flex-wrap:wrap;">
+          <div><div style="font-family:'JetBrains Mono',monospace; font-size:30px; font-weight:700; color:#eef2f7;">7</div><div style="font-size:13px; color:#7c8a9c; margin-top:4px;">agents · 4 frameworks</div></div>
+          <div style="width:1px; background:#1c2735;"></div>
+          <div><div style="font-family:'JetBrains Mono',monospace; font-size:30px; font-weight:700; color:#3fdca0;">&lt;120s</div><div style="font-size:13px; color:#7c8a9c; margin-top:4px;">detect → recommendation</div></div>
+          <div style="width:1px; background:#1c2735;"></div>
+          <div><div style="font-family:'JetBrains Mono',monospace; font-size:30px; font-weight:700; color:#eef2f7;">100%</div><div style="font-size:13px; color:#7c8a9c; margin-top:4px;">real / provenanced data</div></div>
+        </div>
+      </div>
+
+      <!-- how it works -->
+      <div style="padding:8px 36px 64px;">
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:16px;">
+          <div style="background:#0d141c; border:1px solid #1a2533; border-radius:14px; padding:22px;">
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#3fdca0;">01 · DETECT</div>
+            <div style="font-size:16px; font-weight:700; margin-top:12px;">Live AIS sentinel</div>
+            <div style="font-size:13px; color:#8b9aac; margin-top:8px; line-height:1.55;">An always-on agent watches vessel positions and raises a typed disruption event.</div>
+          </div>
+          <div style="background:#0d141c; border:1px solid #1a2533; border-radius:14px; padding:22px;">
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#5b8def;">02 · CONVENE</div>
+            <div style="font-size:16px; font-weight:700; margin-top:12px;">Recruit through Band</div>
+            <div style="font-size:13px; color:#8b9aac; margin-top:8px; line-height:1.55;">It opens a room and recruits only the agents the incident needs — across frameworks.</div>
+          </div>
+          <div style="background:#0d141c; border:1px solid #1a2533; border-radius:14px; padding:22px;">
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#f2b441;">03 · NEGOTIATE</div>
+            <div style="font-size:16px; font-weight:700; margin-top:12px;">Cost-grounded options</div>
+            <div style="font-size:13px; color:#8b9aac; margin-top:8px; line-height:1.55;">Agents propose, cost against real tariffs, dispute charges, then vote with a dissent check.</div>
+          </div>
+          <div style="background:#0d141c; border:1px solid #1a2533; border-radius:14px; padding:22px;">
+            <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#f0635f;">04 · DECIDE</div>
+            <div style="font-size:16px; font-weight:700; margin-top:12px;">One human gate</div>
+            <div style="font-size:13px; color:#8b9aac; margin-top:8px; line-height:1.55;">A manager approves in-room; an audit dossier exports from the Band history.</div>
+          </div>
+        </div>
+
+        <!-- partner strip -->
+        <div style="display:flex; align-items:center; justify-content:center; gap:28px; margin-top:40px; padding-top:30px; border-top:1px solid #14202c; flex-wrap:wrap; font-family:'JetBrains Mono',monospace; font-size:12px; color:#5f6e80;">
+          <span style="color:#7c8a9c;">Built on</span>
+          <span style="color:#a9b6c6;">Band</span><span style="color:#2b3a4c;">/</span>
+          <span style="color:#a9b6c6;">AI/ML API</span><span style="color:#2b3a4c;">/</span>
+          <span style="color:#a9b6c6;">Featherless</span><span style="color:#2b3a4c;">/</span>
+          <span style="color:#a9b6c6;">LangGraph · CrewAI · PydanticAI · OpenAI SDK</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center; font-family:'JetBrains Mono',monospace; font-size:11px; color:#3c4a5a; margin-top:48px;">Freight Room · brand &amp; product system · v2</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  meterRef = React.createRef();
+  componentDidMount(){
+    let v = 6.23;
+    this._t = setInterval(()=>{
+      v += 0.05 + Math.random()*0.06;
+      if(this.meterRef.current) this.meterRef.current.textContent = '$' + v.toFixed(2);
+    }, 1100);
+  }
+  componentWillUnmount(){ if(this._t) clearInterval(this._t); }
+  renderVals(){ return { meterRef: this.meterRef }; }
+}
+</script>
+</body>
+</html>

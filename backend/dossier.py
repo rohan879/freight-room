@@ -159,115 +159,236 @@ def _build_record(incident: Incident, generated_at: dt.datetime) -> dict[str, An
     }
 
 
+def _feasibility_color(value: Any) -> str:
+    f = str(value or "").lower()
+    if f == "high":
+        return "#0f9d6e"
+    if f == "medium":
+        return "#b8862a"
+    if f == "low":
+        return "#cf4646"
+    return "#4a5663"
+
+
 def _render_html(rec: dict[str, Any]) -> str:
     d = rec["dossier"]
     e = rec["event"]
     dec = rec["human_decision"]
     dis = rec["dissent"]
 
-    decided_badge = ""
-    if dec:
-        color = "#059669" if str(dec["action"]).lower().startswith("approv") else "#e11d48"
-        decided_badge = (
-            f'<span style="background:{color};color:#fff;padding:3px 10px;border-radius:6px;'
-            f'font-weight:700;text-transform:uppercase;font-size:12px">{_esc(dec["action"])}</span>'
+    # ---- phase chip ----
+    phase = str(d["phase"] or "")
+    phase_color = "#0f9d6e" if phase == "approved" else "#cf4646" if phase == "rejected" else "#7a8896"
+
+    # ---- severity card (red-tinted for high/critical) ----
+    sev = str(e["severity"] or "").lower()
+    if sev in ("high", "critical"):
+        sev_card = (
+            'style="border:1px solid #f4d3d3; background:#fdf3f3; border-radius:10px; padding:13px 15px;"'
+        )
+        sev_k_color, sev_v_color = "#c97a7a", "#cf4646"
+    else:
+        sev_card = 'style="border:1px solid #e4e8ee; border-radius:10px; padding:13px 15px;"'
+        sev_k_color, sev_v_color = "#90a0ae", "#1a2430"
+
+    # ---- affected importers (4-col grid; basis kept as a muted sub-line) ----
+    importer_rows = ""
+    for i, p in enumerate(rec["affected_importers"]):
+        top = "" if i == 0 else "border-top:1px solid #eceff3;"
+        if p["inferred"]:
+            chip = (
+                '<span class="mono" style="font-size:9px; color:#b8862a; background:#fbf3e0; '
+                'border:1px solid #efdcb0; padding:3px 7px; border-radius:5px; font-weight:700;">INFERRED</span>'
+            )
+        else:
+            chip = (
+                '<span class="mono" style="font-size:9px; color:#0f9d6e; background:#e7f7ef; '
+                'border:1px solid #c2e8d6; padding:3px 7px; border-radius:5px; font-weight:700;">FACT</span>'
+            )
+        basis_line = (
+            f'<div style="color:#90a0ae; font-size:11px; margin-top:5px; line-height:1.4;">Basis: {_esc(p["basis"])}</div>'
+            if p["basis"]
+            else ""
+        )
+        importer_rows += (
+            f'<div style="display:grid; grid-template-columns:1.1fr 2fr 0.8fr 1.1fr; gap:0; '
+            f'padding:14px 16px; align-items:start; {top}">'
+            f'<div style="font-size:13px; font-weight:600;">{_esc(p["importer_name"])}</div>'
+            f'<div style="font-size:12px; color:#4a5663; line-height:1.5;">{_esc(p["cargo_desc"] or "General cargo")}{basis_line}</div>'
+            f'<div>{chip}</div>'
+            f'<div class="mono" style="font-size:12px; color:#4a5663;">{_esc(p["bol_ref"] or "—")}</div>'
+            f"</div>"
+        )
+    if not importer_rows:
+        importer_rows = (
+            '<div style="padding:14px 16px; color:#90a0ae; font-size:13px;">'
+            "No affected importers resolved for this voyage.</div>"
         )
 
-    importer_rows = "".join(
-        f"<tr><td>{_esc(p['importer_name'])}</td><td>{_esc(p['cargo_desc'] or 'General Cargo')}</td>"
-        f"<td>{'Inferred' if p['inferred'] else 'Fact'}</td>"
-        f"<td>{_esc(p['bol_ref'] or '—')}</td>"
-        f"<td class='muted'>{_esc(p['basis'])}</td></tr>"
-        for p in rec["affected_importers"]
-    ) or "<tr><td colspan='5' class='muted'>No affected importers resolved for this voyage.</td></tr>"
-
-    option_rows = "".join(
-        f"<tr class='{'rec' if o['is_recommended'] else ''}'>"
-        f"<td>{_esc(o['proposer'])}</td><td>{_esc(o['type'])}</td><td>{_esc(o['feasibility'])}</td>"
-        f"<td style='text-align:right'>{_esc(o['eta_delta_hours'])} h</td>"
-        f"<td style='text-align:right'>{_money(o['cost_delta'])}</td>"
-        f"<td style='text-align:right'>{o['quorum_vote_score']:.2f}</td>"
-        f"<td>{'★ recommended' if o['is_recommended'] else ''}</td></tr>"
-        for o in rec["options"]
-    ) or "<tr><td colspan='7' class='muted'>No recovery options recorded.</td></tr>"
+    # ---- recovery options + quorum ----
+    option_rows = ""
+    for i, o in enumerate(rec["options"]):
+        if o["is_recommended"]:
+            row_bg = "background:#f0faf5; border-top:1px solid #d6efe2;"
+            quorum_cell = (
+                f'<span style="font-weight:700;">{o["quorum_vote_score"]:.2f}</span> '
+                '<span style="color:#0f9d6e; font-weight:700;">★</span>'
+            )
+        else:
+            row_bg = "" if i == 0 else "border-top:1px solid #eceff3;"
+            quorum_cell = f'{o["quorum_vote_score"]:.2f}'
+        cost_color = "#cf4646" if str(o["feasibility"] or "").lower() == "low" else "#1a2430"
+        option_rows += (
+            f'<div style="display:grid; grid-template-columns:0.9fr 0.9fr 0.9fr 0.7fr 0.9fr 1.1fr; '
+            f'padding:13px 16px; align-items:center; {row_bg}">'
+            f'<div style="font-size:13px;">{_esc(o["proposer"])}</div>'
+            f'<div style="font-size:13px; font-weight:700;">{_esc(o["type"])}</div>'
+            f'<div style="font-size:13px; color:{_feasibility_color(o["feasibility"])}; font-weight:600;">{_esc(o["feasibility"])}</div>'
+            f'<div class="mono" style="text-align:right; font-size:13px;">{_esc(o["eta_delta_hours"])} h</div>'
+            f'<div class="mono" style="text-align:right; font-size:13px; font-weight:600; color:{cost_color};">{_money(o["cost_delta"])}</div>'
+            f'<div class="mono" style="text-align:right; font-size:13px;">{quorum_cell}</div>'
+            f"</div>"
+        )
+    if not option_rows:
+        option_rows = (
+            '<div style="padding:13px 16px; color:#90a0ae; font-size:13px;">'
+            "No recovery options recorded.</div>"
+        )
 
     participant_chips = " ".join(
-        f"<span class='chip'>{_esc(p['role'])} · {_esc(p['framework'])}</span>"
+        f'<span class="mono" style="font-size:11px; color:#4a5663; background:#f5f7f9; '
+        f'border:1px solid #e4e8ee; padding:5px 11px; border-radius:7px;">{_esc(p["role"])} · {_esc(p["framework"])}</span>'
         for p in rec["participants"]
+    ) or '<span style="color:#90a0ae; font-size:12px;">No participants recorded.</span>'
+
+    dissent_block = ""
+    if dis:
+        material_label = "MATERIAL" if dis["material"] else "NON-MATERIAL"
+        basis_line = (
+            f'<div style="font-size:12px; color:#a07878; margin-top:9px;">Basis: {_esc(dis["basis"])}</div>'
+            if dis["basis"]
+            else ""
+        )
+        dissent_block = (
+            '<div style="background:#fdf3f3; border:1px solid #f4d3d3; border-radius:12px; padding:18px 20px; margin-top:20px;">'
+            f'<div class="mono" style="font-size:9px; letter-spacing:.14em; color:#c97a7a; font-weight:700;">RECORDED ADVERSARIAL DISSENT · {material_label}</div>'
+            f'<div style="font-size:14px; color:#2a3440; margin-top:10px; line-height:1.6;">{_esc(dis["objection"])}</div>'
+            f"{basis_line}</div>"
+        )
+
+    if dec:
+        is_approve = str(dec["action"]).lower().startswith("approv")
+        badge_color = "#0f9d6e" if is_approve else "#cf4646"
+        badge_bg = "#e7f7ef" if is_approve else "#fdf3f3"
+        badge_border = "#c2e8d6" if is_approve else "#f4d3d3"
+        decision_block = (
+            '<div style="border:1px solid #e4e8ee; border-radius:12px; padding:18px 20px;">'
+            '<div style="display:flex; align-items:center; gap:10px;">'
+            '<span class="mono" style="font-size:9px; letter-spacing:.1em; color:#90a0ae;">HUMAN DECISION GATE</span>'
+            f'<span class="mono" style="font-size:10px; color:{badge_color}; background:{badge_bg}; '
+            f'border:1px solid {badge_border}; padding:3px 9px; border-radius:5px; font-weight:700; text-transform:uppercase;">{_esc(dec["action"])}</span>'
+            "</div>"
+            f'<div style="font-size:15px; margin-top:11px;"><span style="font-weight:700;">{_esc(dec["actor"])}:</span> &ldquo;{_esc(dec["reason"])}&rdquo;</div>'
+            f'<div class="mono" style="font-size:11px; color:#90a0ae; margin-top:8px;">option #{_esc(dec["option_id"])} · {_esc(dec["decided_at"])}</div>'
+            "</div>"
+        )
+    else:
+        decision_block = (
+            '<div style="border:1px solid #e4e8ee; border-radius:12px; padding:18px 20px; color:#90a0ae; font-size:13px;">'
+            "No human decision recorded yet.</div>"
+        )
+
+    detected_line = (
+        f'Detected {_esc(e["detected_at"])} · {_esc(e["basis"])} '
+        f'<span class="mono" style="font-size:11px; color:#90a0ae;">source: {_esc(e["source"])}</span>'
     )
 
-    dissent_block = (
-        f"<div class='card warn'><div class='label'>Recorded Adversarial Dissent "
-        f"({'MATERIAL' if dis['material'] else 'non-material'})</div>"
-        f"<p>{_esc(dis['objection'])}</p><p class='muted'>Basis: {_esc(dis['basis'])}</p></div>"
-        if dis
-        else ""
-    )
-
-    decision_block = (
-        f"<div class='card'><div class='label'>Human Decision Gate {decided_badge}</div>"
-        f"<p><b>{_esc(dec['actor'])}</b>: &ldquo;{_esc(dec['reason'])}&rdquo;</p>"
-        f"<p class='muted'>Option #{_esc(dec['option_id'])} · {_esc(dec['decided_at'])}</p></div>"
-        if dec
-        else "<div class='card muted'>No human decision recorded yet.</div>"
+    sec = (
+        'font-family:\'JetBrains Mono\',ui-monospace,Menlo,monospace; font-size:10px; '
+        "letter-spacing:.16em; color:#2456c8; text-transform:uppercase; font-weight:600;"
     )
 
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Freight-Room Decision Record — Incident #{d['incident_id']}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freight Room Decision Record — Incident #{d['incident_id']}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  * {{ box-sizing: border-box; }}
-  body {{ font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; color:#0f172a; margin:0; padding:32px; background:#f8fafc; }}
-  .sheet {{ max-width: 900px; margin:0 auto; background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:32px; }}
-  h1 {{ font-size:22px; margin:0 0 4px; }}
-  h2 {{ font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:#2563eb; margin:24px 0 8px; }}
-  .sub {{ color:#64748b; font-size:13px; }}
-  table {{ width:100%; border-collapse:collapse; font-size:13px; }}
-  th, td {{ text-align:left; padding:7px 8px; border-bottom:1px solid #eef2f7; vertical-align:top; }}
-  th {{ color:#64748b; font-size:11px; text-transform:uppercase; letter-spacing:.04em; }}
-  tr.rec {{ background:#eff6ff; }}
-  .muted {{ color:#94a3b8; }}
-  .grid {{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:8px; }}
-  .stat {{ border:1px solid #eef2f7; border-radius:8px; padding:10px 12px; }}
-  .stat .k {{ font-size:10px; text-transform:uppercase; color:#94a3b8; letter-spacing:.04em; }}
-  .stat .v {{ font-size:15px; font-weight:700; }}
-  .card {{ border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; margin-top:8px; }}
-  .card.warn {{ border-color:#fecdd3; background:#fff1f2; }}
-  .label {{ font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:#64748b; margin-bottom:6px; }}
-  .chip {{ display:inline-block; background:#f1f5f9; border:1px solid #e2e8f0; border-radius:6px; padding:3px 8px; font-size:11px; margin:2px; }}
-  footer {{ margin-top:24px; padding-top:12px; border-top:1px solid #eef2f7; color:#94a3b8; font-size:11px; }}
-  @media print {{ body {{ background:#fff; padding:0; }} .sheet {{ border:none; }} }}
+  * {{ box-sizing:border-box; }}
+  body {{ margin:0; padding:40px 20px; background:#0b0f14; color:#1a2430;
+         font-family:'Hanken Grotesk',-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+         -webkit-font-smoothing:antialiased; }}
+  .mono {{ font-family:'JetBrains Mono',ui-monospace,Menlo,monospace; }}
+  @media print {{ body {{ background:#fff; padding:0; }} .sheet {{ box-shadow:none !important; border:none !important; }} }}
 </style></head>
-<body><div class="sheet">
-  <h1>Freight-Room — Disruption Decision Record</h1>
-  <div class="sub">Incident #{d['incident_id']} · Band room {_esc(d['band_room_id'])} · phase <b>{_esc(d['phase'])}</b> · generated {_esc(d['generated_at'])}</div>
+<body>
+<div class="sheet" style="max-width:880px; margin:0 auto; background:#fbfcfd; border:1px solid #e4e8ee; border-radius:18px; padding:44px 48px; box-shadow:0 40px 90px -50px rgba(0,0,0,.85);">
 
-  <h2>Disruption</h2>
-  <div class="grid">
-    <div class="stat"><div class="k">Vessel</div><div class="v">{_esc(e['vessel'] or '—')}</div></div>
-    <div class="stat"><div class="k">Port</div><div class="v">{_esc(e['port'] or '—')}</div></div>
-    <div class="stat"><div class="k">Type</div><div class="v">{_esc(e['type'] or '—')}</div></div>
-    <div class="stat"><div class="k">Severity</div><div class="v">{_esc(e['severity'] or '—')}</div></div>
+  <!-- header -->
+  <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #eceff3; padding-bottom:22px; gap:16px; flex-wrap:wrap;">
+    <div style="display:flex; align-items:center; gap:13px;">
+      <svg width="34" height="34" viewBox="0 0 32 32" fill="none">
+        <rect x="2.5" y="2.5" width="27" height="27" rx="8.5" stroke="#0f9d6e" stroke-width="2"/>
+        <line x1="16" y1="11" x2="11" y2="21" stroke="#9fb3c4" stroke-width="1.6"/>
+        <line x1="16" y1="11" x2="21" y2="21" stroke="#9fb3c4" stroke-width="1.6"/>
+        <line x1="11" y1="21" x2="21" y2="21" stroke="#9fb3c4" stroke-width="1.6"/>
+        <circle cx="16" cy="11" r="3" fill="#0f9d6e"/>
+        <circle cx="11" cy="21" r="2.4" fill="#fff" stroke="#9fb3c4" stroke-width="1.6"/>
+        <circle cx="21" cy="21" r="2.4" fill="#fff" stroke="#9fb3c4" stroke-width="1.6"/>
+      </svg>
+      <div>
+        <div style="font-size:18px; font-weight:800; letter-spacing:-.02em; line-height:1.2;">Disruption Decision Record</div>
+        <div class="mono" style="font-size:11px; color:#7a8896; margin-top:5px;">Freight Room · audit dossier</div>
+      </div>
+    </div>
+    <div class="mono" style="text-align:right; font-size:11px; color:#7a8896; line-height:1.7;">
+      <div>incident <span style="color:#1a2430; font-weight:600;">#{d['incident_id']}</span></div>
+      <div>phase <span style="color:{phase_color}; font-weight:600;">{_esc(phase)}</span></div>
+      <div>{_esc(d['generated_at'])}</div>
+    </div>
   </div>
-  <p class="muted" style="margin-top:8px">Detected {_esc(e['detected_at'])} · {_esc(e['basis'])} · source: {_esc(e['source'])}</p>
 
-  <h2>Affected importers (bill-of-lading provenance)</h2>
-  <table><thead><tr><th>Importer</th><th>Cargo</th><th>Provenance</th><th>BoL</th><th>Basis</th></tr></thead>
-  <tbody>{importer_rows}</tbody></table>
+  <!-- disruption -->
+  <div style="{sec} margin:26px 0 14px;">Disruption</div>
+  <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:12px;">
+    <div style="border:1px solid #e4e8ee; border-radius:10px; padding:13px 15px;"><div class="mono" style="font-size:9px; letter-spacing:.12em; color:#90a0ae;">VESSEL</div><div style="font-size:14px; font-weight:700; margin-top:5px;">{_esc(e['vessel'] or '—')}</div></div>
+    <div style="border:1px solid #e4e8ee; border-radius:10px; padding:13px 15px;"><div class="mono" style="font-size:9px; letter-spacing:.12em; color:#90a0ae;">PORT</div><div style="font-size:14px; font-weight:700; margin-top:5px;">{_esc(e['port'] or '—')}</div></div>
+    <div style="border:1px solid #e4e8ee; border-radius:10px; padding:13px 15px;"><div class="mono" style="font-size:9px; letter-spacing:.12em; color:#90a0ae;">TYPE</div><div style="font-size:14px; font-weight:700; margin-top:5px;">{_esc(e['type'] or '—')}</div></div>
+    <div {sev_card}><div class="mono" style="font-size:9px; letter-spacing:.12em; color:{sev_k_color};">SEVERITY</div><div style="font-size:14px; font-weight:700; margin-top:5px; color:{sev_v_color};">{_esc(e['severity'] or '—')}</div></div>
+  </div>
+  <div style="color:#6b7886; font-size:13px; margin-top:14px; line-height:1.6;">{detected_line}</div>
 
-  <h2>Recovery options &amp; quorum vote</h2>
-  <table><thead><tr><th>Proposer</th><th>Strategy</th><th>Feasibility</th><th style="text-align:right">ETA Δ</th><th style="text-align:right">D&amp;D cost Δ</th><th style="text-align:right">Quorum score</th><th></th></tr></thead>
-  <tbody>{option_rows}</tbody></table>
+  <!-- affected importers -->
+  <div style="{sec} margin:28px 0 12px;">Affected importers · bill-of-lading provenance</div>
+  <div style="border:1px solid #e4e8ee; border-radius:12px; overflow:hidden;">
+    <div class="mono" style="display:grid; grid-template-columns:1.1fr 2fr 0.8fr 1.1fr; gap:0; background:#f5f7f9; padding:11px 16px; font-size:9px; letter-spacing:.1em; color:#90a0ae;">
+      <div>IMPORTER</div><div>CARGO</div><div>PROVENANCE</div><div>BOL</div>
+    </div>
+    {importer_rows}
+  </div>
+
+  <!-- recovery options -->
+  <div style="{sec} margin:28px 0 12px;">Recovery options &amp; quorum vote</div>
+  <div style="border:1px solid #e4e8ee; border-radius:12px; overflow:hidden;">
+    <div class="mono" style="display:grid; grid-template-columns:0.9fr 0.9fr 0.9fr 0.7fr 0.9fr 1.1fr; background:#f5f7f9; padding:11px 16px; font-size:9px; letter-spacing:.08em; color:#90a0ae;">
+      <div>PROPOSER</div><div>STRATEGY</div><div>FEASIBILITY</div><div style="text-align:right;">ETA Δ</div><div style="text-align:right;">D&amp;D Δ</div><div style="text-align:right;">QUORUM</div>
+    </div>
+    {option_rows}
+  </div>
 
   {dissent_block}
 
-  <h2>Decision</h2>
+  <!-- decision -->
+  <div style="{sec} margin:26px 0 12px;">Decision</div>
   {decision_block}
 
-  <h2>Collaborating agents (via Band)</h2>
-  <div>{participant_chips}</div>
+  <!-- agents -->
+  <div style="{sec} margin:26px 0 12px;">Collaborating agents · via Band</div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">{participant_chips}</div>
 
-  <footer>{_esc(rec['provenance_note'])}</footer>
+  <div style="border-top:1px solid #eceff3; margin-top:26px; padding-top:16px; font-size:11px; color:#90a0ae; line-height:1.65;">{_esc(rec['provenance_note'])}</div>
 </div></body></html>"""
 
 

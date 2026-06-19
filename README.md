@@ -4,7 +4,8 @@
 
 Built for the **Band of Agents Hackathon** (June 2026). Band is the load-bearing coordination layer: every handoff, recruitment, and shared-context exchange happens **through Band**.
 
-- **Live dashboard:** https://freight-room.vercel.app
+- **Landing page:** https://freight-room.vercel.app — overview + CTA into the console.
+- **Live console:** https://freight-room.vercel.app/console — the war-room dashboard (map, Band feed, options, human gate).
 - **Backend:** https://freight-room-backend.up.railway.app
 
 ---
