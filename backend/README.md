@@ -101,3 +101,17 @@ await compute_dd_exposure(session, carrier, port, equipment, days)
 
 The helper uses only cited `tariff_rates` rows. If no row matches, it returns
 `available=False` with a basis explaining that no cost was inferred.
+
+## FMC Dispute Facts
+
+`fmc_rules.py` exposes a small cited rule-facts resource for carrier/shipper
+demurrage-and-detention disputes:
+
+```python
+from fmc_rules import fmc_dispute_facts_text, fmc_source_urls
+```
+
+Carrier-facing agents should cite these facts when arguing invoice timing,
+mitigation/refund/waiver windows, invoice-content requirements, and the current
+post-set-aside caveat. They should not invent tariff rates or rely on stale rule
+claims when `compute_dd_exposure()` returns `available=False`.
