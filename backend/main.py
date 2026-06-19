@@ -257,6 +257,7 @@ async def get_active_incident(db=Depends(get_db)):
         select(Incident)
         .where(Incident.phase.notin_(["approved", "rejected", "completed"]))
         .order_by(Incident.id.desc())
+        .limit(1)
         .options(
             selectinload(Incident.event).selectinload(DisruptionEvent.vessel),
             selectinload(Incident.event).selectinload(DisruptionEvent.affected_parties),
@@ -274,6 +275,7 @@ async def get_active_incident(db=Depends(get_db)):
         stmt_latest = (
             select(Incident)
             .order_by(Incident.id.desc())
+            .limit(1)
             .options(
                 selectinload(Incident.event).selectinload(DisruptionEvent.vessel),
                 selectinload(Incident.event).selectinload(DisruptionEvent.affected_parties),
