@@ -101,13 +101,10 @@ async def find_tariff_rates(
     result = await session.execute(stmt)
     rates = list(result.scalars().all())
 
-    if not rates and port:
-        fallback_stmt = select(TariffRate).where(
-            TariffRate.carrier.ilike(f"%{carrier}%"),
-            TariffRate.equipment.ilike(f"%{equipment_key}%"),
-        )
-        result = await session.execute(fallback_stmt)
-        rates = list(result.scalars().all())
+    # No cross-region fallback: if a port was requested but no tariff matches it,
+    # return nothing so the caller reports the cost as UNAVAILABLE. Borrowing a
+    # different port's tariff (e.g. applying the US/LA rate to a Singapore vessel)
+    # would present a fabricated, mis-cited figure (violates C1).
 
     return sorted(
         rates,

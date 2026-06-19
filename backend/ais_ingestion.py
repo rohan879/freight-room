@@ -74,12 +74,24 @@ logging.basicConfig(
 log = logging.getLogger("ais.ingestion")
 
 
-def build_subscription() -> dict:
-    """aisstream subscription: API key + tight bboxes + message-type filter.
+def build_subscription(mmsis: list[str] | None = None) -> dict:
+    """aisstream subscription: API key + bboxes + message-type filter.
 
-    Must be sent within 3s of connecting or the server closes the socket
-    (task 2).
+    Must be sent within 3s of connecting or the server closes the socket.
+
+    With ``mmsis`` set, track specific real vessels globally (e.g. to capture a
+    named ship like MAERSK DAMIETTA wherever it currently is): aisstream still
+    requires a bounding box, so we pass the whole world and rely on the
+    server-side MMSI filter (max 50). Without it, we tail the tight
+    monitored-port bboxes.
     """
+    if mmsis:
+        return {
+            "APIKey": settings.AISSTREAM_API_KEY,
+            "BoundingBoxes": [[[-90.0, -180.0], [90.0, 180.0]]],
+            "FiltersShipMMSI": [str(m) for m in mmsis][:50],
+            "FilterMessageTypes": ["PositionReport", "ShipStaticData"],
+        }
     return {
         "APIKey": settings.AISSTREAM_API_KEY,
         "BoundingBoxes": all_bounding_boxes(),
@@ -356,11 +368,15 @@ async def ingest_once(
     capture: CaptureWriter,
     health: HealthCounter,
     stop: asyncio.Event,
+    mmsis: list[str] | None = None,
 ) -> None:
     """One connection lifetime: connect, subscribe, consume until drop/stop."""
     async with websockets.connect(AISSTREAM_WS_URL, ping_interval=20, ping_timeout=20) as ws:
-        await ws.send(json.dumps(build_subscription()))
-        log.info("Connected + subscribed to aisstream for %d ports", len(PORTS))
+        await ws.send(json.dumps(build_subscription(mmsis)))
+        if mmsis:
+            log.info("Connected + subscribed to aisstream for MMSI %s (worldwide)", ",".join(mmsis))
+        else:
+            log.info("Connected + subscribed to aisstream for %d ports", len(PORTS))
         async for message in ws:
             if stop.is_set():
                 break
@@ -377,7 +393,8 @@ async def ingest_once(
             health.maybe_log()
 
 
-async def run(write_db: bool, capture_enabled: bool, duration: float | None) -> None:
+async def run(write_db: bool, capture_enabled: bool, duration: float | None,
+              mmsis: list[str] | None = None) -> None:
     batcher = Batcher(write_db=write_db)
     capture = CaptureWriter(capture_enabled)
     health = HealthCounter()
@@ -401,7 +418,7 @@ async def run(write_db: bool, capture_enabled: bool, duration: float | None) -> 
     try:
         while not stop.is_set():
             try:
-                await ingest_once(batcher, capture, health, stop)
+                await ingest_once(batcher, capture, health, stop, mmsis)
                 backoff = BACKOFF_START_S  # clean close -> reset
             except asyncio.CancelledError:
                 break
@@ -424,6 +441,8 @@ def main() -> None:
     parser.add_argument("--duration", type=float, default=None, help="Stop after N seconds (sanity runs).")
     parser.add_argument("--no-db", action="store_true", help="Capture-only; do not write to Postgres.")
     parser.add_argument("--no-capture", action="store_true", help="Do not tee raw messages to JSONL.")
+    parser.add_argument("--mmsi", nargs="+", default=None,
+                        help="Track specific vessel MMSIs worldwide (e.g. capture one named ship). Max 50.")
     args = parser.parse_args()
 
     if not settings.AISSTREAM_API_KEY:
@@ -434,6 +453,7 @@ def main() -> None:
             write_db=not args.no_db,
             capture_enabled=not args.no_capture,
             duration=args.duration,
+            mmsis=args.mmsi,
         )
     )
 
