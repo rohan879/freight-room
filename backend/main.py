@@ -65,15 +65,21 @@ redis_listener_task = None
 async def redis_broadcast_listener():
     print("Started background listener for Redis 'room_events' channel")
     while True:
-        redis_client = get_redis_client()
+        redis_client = get_redis_client(for_pubsub=True)
         pubsub = redis_client.pubsub()
         try:
             await pubsub.subscribe("room_events")
-            async for message in pubsub.listen():
-                if message["type"] == "message":
-                    data = message["data"]
-                    # Forward structured events directly to all connected dashboard WebSockets
-                    await manager.broadcast(data)
+            # Poll with a short timeout instead of a blocking listen(). A blocking
+            # pubsub.listen() against Upstash raises "Timeout reading" on every idle
+            # gap (no room_events), tearing the subscription down and dropping
+            # messages on reconnect. get_message(timeout=...) returns None on idle
+            # instead — the same pattern the Sentinel's listeners use successfully.
+            while True:
+                message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
+                if message and message.get("type") == "message":
+                    # Forward structured events to all connected dashboard WebSockets
+                    await manager.broadcast(message["data"])
+                await asyncio.sleep(0.01)
         except asyncio.CancelledError:
             print("Redis broadcast listener cancelled")
             break
