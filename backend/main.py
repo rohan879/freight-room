@@ -7,6 +7,7 @@ if sys.platform == 'win32':
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, BackgroundTasks, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse
 from database import engine, SessionLocal, get_db
 from redis_client import get_redis_client
 import subprocess
@@ -16,11 +17,17 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from models import Incident, DisruptionEvent, RecoveryOption, AffectedParty, Participant, Vote, Dissent, Decision, Vessel
 from events import publish_room_event
+from dossier import build_dossier
 from ports import PORTS
 from typing import Optional
 from pydantic import BaseModel
 
 app = FastAPI(title="Freight-Room Backend")
+
+# Real, cited tariff source used only for options that carry a Finance-computed
+# D&D cost (those costs are derived from the real Maersk US import demurrage
+# tariff). Options without a computed cost get no source link (C1: no fake data).
+MAERSK_IMPORT_TARIFF_URL = "https://www.maersk.com/local-information/united-states/import"
 
 # Enable CORS for frontend cross-origin requests
 app.add_middleware(
@@ -181,7 +188,9 @@ async def format_incident_payload(incident: Incident) -> dict:
             "cost_delta": float(o.cost_delta) if o.cost_delta is not None else None,
             "risk": o.risk or "",
             "rationale": o.rationale,
-            "source_url": o.source or "https://www.maersk.com/local-information/united-states/import"
+            # Only options with a real Finance-computed D&D cost get the cited
+            # tariff link; uncosted options have no source (C1: no fabricated provenance).
+            "source_url": MAERSK_IMPORT_TARIFF_URL if o.cost_delta is not None else None
         })
         
     participants = []
@@ -193,29 +202,31 @@ async def format_incident_payload(incident: Incident) -> dict:
         })
         
     dissent = incident.dissents[-1] if incident.dissents else None
-    
+
+    # Recommendation = the winner of the agents' quorum vote (highest summed
+    # confidence across Vote rows), not a hardcoded "prefer logistics" heuristic.
+    # Until the evaluation pipeline has tallied votes there is no recommendation yet.
     recommendation = None
-    if incident.options:
-        best_opt = None
-        for opt in incident.options:
-            if opt.proposer == "logistics":
-                best_opt = opt
-                break
-        if not best_opt and incident.options:
-            best_opt = incident.options[0]
-            
-        if best_opt:
-            recommendation = {
-                "option_id": best_opt.id,
-                "proposer": best_opt.proposer,
-                "type": best_opt.type,
-                "feasibility": best_opt.feasibility,
-                "eta_delta_hours": best_opt.eta_delta_hours,
-                "cost_delta": float(best_opt.cost_delta) if best_opt.cost_delta is not None else None,
-                "rationale": best_opt.rationale,
-                "contested": dissent.target_option_id == best_opt.id if (dissent and dissent.material) else False,
-                "source_url": best_opt.source or "https://www.maersk.com/local-information/united-states/import"
-            }
+    if incident.options and incident.votes:
+        score_by_option: dict[int, float] = {}
+        for v in incident.votes:
+            score_by_option[v.option_id] = score_by_option.get(v.option_id, 0.0) + (v.confidence or 0.0)
+        if score_by_option:
+            leading_id = max(score_by_option, key=score_by_option.get)
+            best_opt = next((o for o in incident.options if o.id == leading_id), None)
+            if best_opt:
+                recommendation = {
+                    "option_id": best_opt.id,
+                    "proposer": best_opt.proposer,
+                    "type": best_opt.type,
+                    "feasibility": best_opt.feasibility,
+                    "eta_delta_hours": best_opt.eta_delta_hours,
+                    "cost_delta": float(best_opt.cost_delta) if best_opt.cost_delta is not None else None,
+                    "rationale": best_opt.rationale,
+                    "vote_score": round(score_by_option[leading_id], 3),
+                    "contested": bool(dissent and dissent.material and dissent.target_option_id == best_opt.id),
+                    "source_url": MAERSK_IMPORT_TARIFF_URL if best_opt.cost_delta is not None else None
+                }
             
     dissent_data = None
     if dissent:
@@ -407,6 +418,19 @@ async def record_decision(id: int, req: DecisionRequest, db=Depends(get_db)):
     payload = await format_incident_payload(incident_updated)
     return payload
 
+@app.get("/incidents/{id}/dossier")
+async def get_incident_dossier(id: int, format: str = "html", db=Depends(get_db)):
+    """Generate and return the one-page audit decision record for an incident.
+
+    `?format=json` returns the structured record; default returns printable HTML.
+    """
+    result = await build_dossier(db, id)
+    if result is None:
+        raise HTTPException(status_code=404, detail=f"Incident #{id} not found")
+    if format == "json":
+        return JSONResponse(result["record"])
+    return HTMLResponse(result["html"])
+
 @app.get("/vessels/positions")
 async def get_vessels_positions(db=Depends(get_db)):
     # 1. Get active disrupted MMSIs
@@ -448,7 +472,7 @@ async def get_vessels_positions(db=Depends(get_db)):
         for v in vessels
     ]
 
-    # Expose anchorages from ports.py + Honolulu Hawaii anchorage
+    # Expose only the real monitored-port anchorages from ports.py (C1: no fake data).
     anchorages = []
     for port in PORTS:
         anchorages.append({
@@ -456,19 +480,7 @@ async def get_vessels_positions(db=Depends(get_db)):
             "port_name": port.name,
             "polygon": port.anchorage
         })
-        
-    # Add Honolulu Hawaii anchorage (simulation fallback)
-    anchorages.append({
-        "port_code": "honolulu",
-        "port_name": "Honolulu Hawaii",
-        "polygon": [
-            [21.315, -157.920],
-            [21.315, -157.850],
-            [21.270, -157.850],
-            [21.270, -157.920]
-        ]
-    })
-    
+
     return {
         "vessels": positions,
         "anchorages": anchorages

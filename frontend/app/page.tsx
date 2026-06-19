@@ -71,6 +71,7 @@ interface Recommendation {
   eta_delta_hours: number;
   cost_delta: number | null;
   rationale: string;
+  vote_score?: number;
   contested: boolean;
 }
 
@@ -315,11 +316,12 @@ export default function Dashboard() {
   useEffect(() => {
     if (!mapContainerRef.current) return;
     
-    // Centered on Honolulu Hawaii by default
+    // Centered on the Los Angeles / Long Beach port complex (the demo port);
+    // the map flies to the disrupted vessel once an incident is active.
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
       style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
-      center: [-157.8674, 21.3069],
+      center: [-118.21, 33.74],
       zoom: 10,
       pitch: 45,
       bearing: 15
@@ -677,17 +679,21 @@ export default function Dashboard() {
                           {opt.rationale || "N/A"}
                         </td>
                         <td className="py-3.5 text-right">
-                          <a 
-                            href={opt.source_url} 
-                            target="_blank" 
-                            rel="noopener noreferrer" 
-                            className="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300 transition-colors hover:underline"
-                          >
-                            <span className="px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 font-bold text-[9px] uppercase">
-                              Tariff Page
-                            </span>
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
+                          {opt.source_url ? (
+                            <a
+                              href={opt.source_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300 transition-colors hover:underline"
+                            >
+                              <span className="px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 font-bold text-[9px] uppercase">
+                                Tariff Page
+                              </span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : (
+                            <span className="text-slate-600 text-[9px] italic">no cited tariff</span>
+                          )}
                         </td>
                       </tr>
                     ))
@@ -715,7 +721,14 @@ export default function Dashboard() {
               {snapshot.recommendation && (
                 <div className="bg-blue-950/20 border border-blue-900/40 p-4 rounded-lg flex flex-col gap-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold text-blue-400 tracking-wider">Top Recommendation</span>
+                    <span className="text-[10px] uppercase font-bold text-blue-400 tracking-wider flex items-center gap-1.5">
+                      Top Recommendation
+                      {typeof snapshot.recommendation.vote_score === "number" && (
+                        <span className="px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-300 border border-blue-500/20 text-[9px] font-bold normal-case tracking-normal">
+                          quorum vote: {snapshot.recommendation.vote_score.toFixed(2)}
+                        </span>
+                      )}
+                    </span>
                     {snapshot.recommendation.contested && (
                       <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/25 text-[9px] font-bold">
                         <ShieldAlert className="h-3 w-3" />
@@ -813,6 +826,17 @@ export default function Dashboard() {
                 <div className="font-bold text-slate-400 mb-1">Human Decision Log:</div>
                 <div className="italic text-slate-200">&quot;Authorization submitted by Ops Manager. Phase advanced.&quot;</div>
               </div>
+              {snapshot.incident && (
+                <a
+                  href={`${apiBaseUrl}/incidents/${snapshot.incident.id}/dossier`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 transition-colors"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  Download Audit Dossier (one-page decision record)
+                </a>
+              )}
             </div>
           )}
 

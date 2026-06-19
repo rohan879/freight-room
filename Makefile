@@ -1,17 +1,20 @@
-.PHONY: run-backend run-detector run-sentinel run-logistics run-carrier run-finance run-agents run-all setup help
+.PHONY: run-backend run-detector run-sentinel run-logistics run-carrier run-finance run-procurement run-customer-impact run-dissent run-agents run-all setup help
 
 PYTHONPATH_VAR = PYTHONPATH=$(shell pwd)/backend:$(shell pwd)/agents:$(shell pwd)
 
 help:
-	@echo "Freight-Room Day 2 Multi-Agent Orchestration Commands:"
-	@echo "  make run-backend     - Run FastAPI backend locally"
-	@echo "  make run-detector    - Run AIS ingestion disruption detector"
-	@echo "  make run-sentinel    - Run Sentinel Room Orchestrator agent"
-	@echo "  make run-logistics   - Run Logistics agent"
-	@echo "  make run-carrier     - Run Carrier agent"
-	@echo "  make run-finance     - Run Finance agent"
-	@echo "  make run-agents      - Run all agents simultaneously (background)"
-	@echo "  make run-all         - Run backend, detector, and all agents together using overmind/honcho/foreman"
+	@echo "Freight-Room Multi-Agent Orchestration Commands:"
+	@echo "  make run-backend         - Run FastAPI backend locally"
+	@echo "  make run-detector        - Run AIS ingestion disruption detector"
+	@echo "  make run-sentinel        - Run Sentinel Room Orchestrator agent"
+	@echo "  make run-logistics       - Run Logistics agent (LangGraph)"
+	@echo "  make run-carrier         - Run Carrier agent (PydanticAI)"
+	@echo "  make run-finance         - Run Finance agent"
+	@echo "  make run-procurement     - Run Procurement agent (CrewAI)"
+	@echo "  make run-customer-impact - Run Customer-Impact agent"
+	@echo "  make run-dissent         - Run Dissent agent"
+	@echo "  make run-agents          - Run all 7 agents simultaneously (background)"
+	@echo "  make run-all             - Run backend, detector, and all agents together using overmind/honcho/foreman"
 
 run-backend:
 	cd backend && uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
@@ -31,12 +34,24 @@ run-carrier:
 run-finance:
 	cd agents && $(PYTHONPATH_VAR) uv run python finance/main.py
 
+run-procurement:
+	cd agents && $(PYTHONPATH_VAR) uv run python procurement/main.py
+
+run-customer-impact:
+	cd agents && $(PYTHONPATH_VAR) uv run python customer_impact/main.py
+
+run-dissent:
+	cd agents && $(PYTHONPATH_VAR) uv run python dissent/main.py
+
 run-agents:
-	@echo "Starting all agents..."
+	@echo "Starting all 7 agents..."
 	$(PYTHONPATH_VAR) uv run python agents/sentinel/main.py & \
 	$(PYTHONPATH_VAR) uv run python agents/logistics/main.py & \
 	$(PYTHONPATH_VAR) uv run python agents/carrier/main.py & \
 	$(PYTHONPATH_VAR) uv run python agents/finance/main.py & \
+	$(PYTHONPATH_VAR) uv run python agents/procurement/main.py & \
+	$(PYTHONPATH_VAR) uv run python agents/customer_impact/main.py & \
+	$(PYTHONPATH_VAR) uv run python agents/dissent/main.py & \
 	wait
 
 run-all:
