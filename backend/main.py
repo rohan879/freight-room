@@ -124,9 +124,29 @@ async def shutdown():
 async def health():
     return {"status": "healthy", "service": "freight-room-backend"}
 
+# Curated showcase transcript (written by seed_demo.py). Replayed to each
+# dashboard on connect so the Band Room Feed is populated for judges even
+# without a live agent run. Live room_events still stream on top of it.
+DEMO_FEED_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo_feed.json")
+
+
+async def replay_demo_feed(websocket: WebSocket):
+    try:
+        if not os.path.exists(DEMO_FEED_PATH):
+            return
+        with open(DEMO_FEED_PATH, "r", encoding="utf-8") as f:
+            events = json.load(f)
+        for evt in events:
+            await websocket.send_text(json.dumps(evt))
+            await asyncio.sleep(0.6)
+    except Exception as e:
+        print(f"demo feed replay ended: {e}")
+
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await manager.connect(websocket)
+    # Populate the feed with the curated showcase conversation on connect.
+    asyncio.create_task(replay_demo_feed(websocket))
     try:
         while True:
             # Keep the WebSocket connection open and accept messages/pings from client
